@@ -118,9 +118,10 @@ export default function CatalogAdmin({ kind, title, sub, addLabel, fields, defau
 export const AdminRooms = () => (
   <CatalogAdmin kind="rooms" title="Rooms & dates" sub="Edit rooms, photos and prices. Use Dates to close days for booking." addLabel="Add room" priceKey="price_per_night" priceSuffix="/ night"
     extraMeta={(r) => `${r.units} unit(s) · up to ${r.capacity} guests`}
-    defaults={{ name: "", description: "", price_per_night: 0, capacity: 2, units: 1, bed_type: "", amenities: [], images: [], active: true, sort_order: 0 }}
+    defaults={{ name: "", description: "", price_per_night: 0, weekend_price: 0, capacity: 2, units: 1, bed_type: "", amenities: [], images: [], active: true, sort_order: 0 }}
     fields={[
       { name: "name", label: "Room name" }, { name: "price_per_night", label: "Price per night (₹)", type: "number" },
+      { name: "weekend_price", label: "Weekend price per night (₹, 0 = same)", type: "number", hint: "Choose which nights are weekend in Pricing" },
       { name: "capacity", label: "Max guests", type: "number" }, { name: "units", label: "How many rooms of this type", type: "number" },
       { name: "bed_type", label: "Bed type" }, { name: "sort_order", label: "Display order", type: "number" },
       { name: "description", label: "Description", type: "textarea", rows: 4 }, { name: "amenities", label: "Amenities", type: "list" },

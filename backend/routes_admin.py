@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from pydantic import BaseModel, Field, ValidationError
 
 from core import db, new_id, now_iso, parse_date, require_admin, save_upload, get_settings, DEFAULT_SETTINGS
+from notify import alert_payment_submitted, twilio_configured
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
@@ -22,6 +23,7 @@ class RoomIn(BaseModel):
     name: str = Field(min_length=2)
     description: str = ""
     price_per_night: float = Field(ge=0)
+    weekend_price: float = Field(0, ge=0)
     capacity: int = Field(2, ge=1, le=50)
     units: int = Field(1, ge=1, le=100)
     bed_type: str = ""
@@ -280,6 +282,23 @@ async def guests():
     return await db.users.find({"role": "guest"}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(2000)
 
 
+@router.post("/alerts/test")
+async def test_alert():
+    sample = {"booking_no": "TEST0000", "guest_name": "Test Guest", "guest_phone": "", "type": "room", "item_name": "Sample room",
+              "check_in": date.today().isoformat(), "check_out": date.today().isoformat(), "amount": 0, "pay_amount": 0,
+              "payment": {"reference": "TEST"}}
+    results = await alert_payment_submitted(sample, test=True)
+    if not results:
+        raise HTTPException(status_code=400, detail="Add an alert email or WhatsApp number first, then save settings")
+    return {"results": results, "whatsapp_ready": twilio_configured()}
+
+
+@router.get("/alerts")
+async def alert_logs():
+    logs = await db.alert_logs.find({}, {"_id": 0}).sort("created_at", -1).to_list(20)
+    return {"logs": logs, "whatsapp_ready": twilio_configured()}
+
+
 @router.put("/settings")
 async def update_settings(payload: dict):
     clean = {k: v for k, v in payload.items() if k in DEFAULT_SETTINGS}
@@ -291,5 +310,21 @@ async def update_settings(payload: dict):
     for k in ("breakfast_slots", "lunch_slots", "dinner_slots"):
         if k in clean and not isinstance(clean[k], list):
             raise HTTPException(status_code=400, detail=f"{k} must be a list")
+    if "weekend_days" in clean:
+        if not isinstance(clean["weekend_days"], list) or any(not isinstance(d, int) or not 0 <= d <= 6 for d in clean["weekend_days"]):
+            raise HTTPException(status_code=400, detail="Weekend days must be weekday numbers 0-6")
+        clean["weekend_days"] = sorted(set(clean["weekend_days"]))
+    if "seasons" in clean:
+        seasons = []
+        for s in clean["seasons"] or []:
+            try:
+                start, end = parse_date(s["start"]).isoformat(), parse_date(s["end"]).isoformat()
+                pct = float(s.get("percent") or 0)
+            except (KeyError, TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Each season needs a start date, end date and % increase")
+            if end < start or not 0 < pct <= 500:
+                raise HTTPException(status_code=400, detail=f"Check season '{s.get('name', '')}': end after start, % between 1 and 500")
+            seasons.append({"name": str(s.get("name") or "Season")[:60], "start": start, "end": end, "percent": pct})
+        clean["seasons"] = sorted(seasons, key=lambda x: x["start"])
     await db.settings.update_one({"key": "site"}, {"$set": clean}, upsert=True)
     return await get_settings()

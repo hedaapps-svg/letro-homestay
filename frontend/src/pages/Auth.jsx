@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { api, errMsg } from "@/lib/api";
+import { api, errMsg, imgUrl } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { Seo } from "@/components/site/Seo";
 import { Captcha } from "@/components/site/Captcha";
@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const AuthShell = ({ title, sub, children }) => (
+const AuthShell = ({ title, sub, children }) => {
+  const { settings } = useApp();
+  return (
   <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
     <div className="relative hidden lg:block">
-      <img src="/images/hero.jpg" alt="Sangti Valley" className="absolute inset-0 h-full w-full object-cover" />
+      {settings?.auth_image && <img src={imgUrl(settings.auth_image)} alt={settings.name} className="absolute inset-0 h-full w-full object-cover" />}
       <div className="absolute inset-0 bg-[#0e3428]/40" />
     </div>
     <div className="flex items-center justify-center px-5 py-14">
@@ -23,7 +25,8 @@ const AuthShell = ({ title, sub, children }) => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 const Field = ({ id, label, ...props }) => (
   <div className="space-y-1.5">

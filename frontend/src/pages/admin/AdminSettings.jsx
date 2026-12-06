@@ -9,10 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const GROUPS = {
+  content: { label: "Homepage & page content", fields: [
+    { name: "hero_image", label: "Homepage main photo", type: "image" }, { name: "tagline", label: "Homepage headline text under the name" },
+    { name: "about_title", label: "About section title", full: true }, { name: "about", label: "About section text", type: "textarea", rows: 4 },
+    { name: "about_image_1", label: "About photo 1", type: "image" }, { name: "about_image_2", label: "About photo 2", type: "image" },
+    { name: "rooms_title", label: "Rooms section title" }, { name: "rooms_sub", label: "Rooms section subtitle" },
+    { name: "tours_title", label: "Treks section title" }, { name: "tours_sub", label: "Treks section subtitle" },
+    { name: "food_title", label: "Food section title", full: true }, { name: "food_text", label: "Food section text", type: "textarea" },
+    { name: "food_image", label: "Food section photo", type: "image" }, { name: "steps_title", label: "'How booking works' title" },
+    { name: "step1_title", label: "Step 1 title" }, { name: "step1_text", label: "Step 1 text" },
+    { name: "step2_title", label: "Step 2 title" }, { name: "step2_text", label: "Step 2 text" },
+    { name: "step3_title", label: "Step 3 title" }, { name: "step3_text", label: "Step 3 text" },
+    { name: "location_title", label: "Location section title" }, { name: "menu_title", label: "Food menu page title" },
+    { name: "menu_intro", label: "Food menu page intro", type: "textarea", rows: 2 }, { name: "auth_image", label: "Sign-in / register page photo", type: "image" },
+    { name: "footer_text", label: "Footer text (optional, under tagline)", type: "textarea", rows: 2 },
+  ] },
   details: { label: "Homestay details", fields: [
-    { name: "name", label: "Homestay name" }, { name: "tagline", label: "Tagline" },
-    { name: "logo", label: "Logo (used on site and invoices)", type: "image" }, { name: "hero_image", label: "Homepage main photo", type: "image" },
-    { name: "about", label: "About text (homepage)", type: "textarea", rows: 4 }, { name: "address", label: "Full address", full: true },
+    { name: "name", label: "Homestay name" },
+    { name: "logo", label: "Logo (used on site and invoices)", type: "image" },
+    { name: "address", label: "Full address", full: true },
     { name: "phone", label: "Phone" }, { name: "whatsapp", label: "WhatsApp number" }, { name: "email", label: "Email" }, { name: "gstin", label: "GSTIN (optional, shown on invoice)" },
     { name: "map_link", label: "Google Maps link", full: true }, { name: "map_embed", label: "Google Maps embed URL", full: true, hint: "Google Maps → Share → Embed a map → copy only the src link" },
     { name: "check_in_time", label: "Check-in time" }, { name: "check_out_time", label: "Check-out time" },
@@ -28,12 +43,57 @@ const GROUPS = {
     { name: "breakfast_slots", label: "Breakfast times (comma separated, 24h)", type: "csv", full: true },
     { name: "lunch_slots", label: "Lunch times", type: "csv", full: true }, { name: "dinner_slots", label: "Dinner times", type: "csv", full: true },
   ] },
+  alerts: { label: "Booking alerts", fields: [
+    { name: "alert_emails", label: "Alert email(s), comma separated", full: true },
+    { name: "alert_email_enabled", label: "Send email alerts", type: "switch" },
+    { name: "alert_whatsapp", label: "WhatsApp number with country code (e.g. +919876543210)" },
+    { name: "alert_whatsapp_enabled", label: "Send WhatsApp alerts", type: "switch" },
+  ] },
   seo: { label: "SEO", fields: [
     { name: "seo_title", label: "Homepage title (50-60 characters)", full: true }, { name: "seo_description", label: "Meta description (150-160 characters)", type: "textarea" },
     { name: "seo_keywords", label: "Keywords (comma separated)", full: true }, { name: "og_image", label: "Social share image", type: "image" },
     { name: "site_url", label: "Website address", hint: "Used for canonical links and sitemap" }, { name: "google_site_verification", label: "Google Search Console verification code" },
     { name: "latitude", label: "Latitude (for Google)" }, { name: "longitude", label: "Longitude (for Google)" },
   ] },
+};
+
+const AlertsPanel = () => {
+  const [info, setInfo] = useState({ logs: [], whatsapp_ready: false });
+  const [busy, setBusy] = useState(false);
+  const load = () => api.get("/admin/alerts").then((r) => setInfo(r.data));
+  useEffect(() => {
+    load();
+  }, []);
+  const test = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post("/admin/alerts/test");
+      data.results.forEach((r) => (r.ok ? toast.success(`Test ${r.channel} sent`) : toast.error(`${r.channel}: ${r.error}`)));
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+      load();
+    }
+  };
+  return (
+    <div className="mt-6 space-y-3 border-t border-border pt-4" data-testid="alerts-panel">
+      <p className="text-sm">You get an alert each time a guest uploads payment proof.</p>
+      <p className="text-sm text-muted-foreground" data-testid="whatsapp-status">WhatsApp: {info.whatsapp_ready ? "Twilio connected" : "Twilio keys not added yet (email still works)"}</p>
+      <Button variant="outline" onClick={test} disabled={busy} data-testid="send-test-alert-btn">{busy ? "Sending..." : "Send test alert"}</Button>
+      <p className="text-xs text-muted-foreground">Save settings first, then send a test.</p>
+      <ul className="divide-y divide-border text-sm">
+        {info.logs.map((l) => (
+          <li key={l.id} className="flex flex-wrap gap-x-3 py-2" data-testid={`alert-log-${l.id}`}>
+            <span className={l.ok ? "text-primary" : "text-destructive"}>{l.ok ? "Sent" : "Failed"}</span>
+            <span className="capitalize">{l.channel}</span><span className="text-muted-foreground">{l.booking_no}</span>
+            <span className="text-muted-foreground">{new Date(l.created_at).toLocaleString("en-IN")}</span>
+            {!l.ok && <span className="w-full text-xs text-muted-foreground">{l.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 };
 
 export default function AdminSettings() {
@@ -62,7 +122,7 @@ export default function AdminSettings() {
   return (
     <div data-testid="admin-settings-page">
       <PageHeader title="Settings" sub="Homestay details, payment info, meal times and SEO." action={<Button onClick={save} disabled={busy} data-testid="save-settings-btn">{busy ? "Saving..." : "Save settings"}</Button>} />
-      <Tabs defaultValue="details">
+      <Tabs defaultValue="content">
         <TabsList className="flex h-auto flex-wrap justify-start">
           {Object.entries(GROUPS).map(([k, g]) => <TabsTrigger key={k} value={k} data-testid={`settings-tab-${k}`}>{g.label}</TabsTrigger>)}
           <TabsTrigger value="account" data-testid="settings-tab-account">Admin password</TabsTrigger>
@@ -71,6 +131,7 @@ export default function AdminSettings() {
           <TabsContent key={k} value={k} className="mt-6 max-w-3xl rounded-lg border border-border bg-white p-5">
             <FieldsForm fields={g.fields} value={v} onChange={setV} />
             {k === "seo" && <p className="mt-4 text-xs text-muted-foreground">Sitemap for Google: {(v.site_url || "").replace(/\/$/, "")}/api/sitemap.xml</p>}
+            {k === "alerts" && <AlertsPanel />}
           </TabsContent>
         ))}
         <TabsContent value="account" className="mt-6 max-w-3xl rounded-lg border border-border bg-white p-5"><PasswordForm /></TabsContent>

@@ -180,12 +180,64 @@ DEFAULT_SETTINGS = {
     "seo_keywords": "Sangti Valley homestay, Letro Farmstay, Dirang homestay, Arunachal Pradesh farmstay, Sangti treks, West Kameng stay",
     "og_image": "/images/hero.jpg",
     "google_site_verification": "",
+    "alert_emails": "",
+    "alert_email_enabled": True,
+    "alert_whatsapp": "",
+    "alert_whatsapp_enabled": True,
+    "weekend_days": [],
+    "seasons": [],
+    "about_title": "Stay on a working Himalayan farm",
+    "about_image_1": "/images/farm1.jpg",
+    "about_image_2": "/images/farm2.jpg",
+    "rooms_title": "Rooms",
+    "rooms_sub": "Simple, warm rooms with valley and river views.",
+    "tours_title": "Treks & tours",
+    "tours_sub": "Guided walks and treks starting from our doorstep.",
+    "food_title": "Farm food, added to your room bill",
+    "food_text": "Pre-order breakfast, lunch or dinner for a time that suits you. It goes straight onto your stay invoice.",
+    "food_image": "/images/food1.jpg",
+    "steps_title": "How booking works",
+    "step1_title": "Pick your dates",
+    "step1_text": "Choose a room or trek and see live availability.",
+    "step2_title": "Pay by UPI or bank",
+    "step2_text": "Scan our UPI QR or transfer to our bank account.",
+    "step3_title": "Upload & get confirmed",
+    "step3_text": "Send the screenshot and reference number. We confirm and you get your invoice.",
+    "location_title": "Find us",
+    "menu_title": "Farm food menu",
+    "menu_intro": "Staying with us? Pre-order a meal for your chosen time. It is added to your room bill.",
+    "auth_image": "/images/hero.jpg",
+    "footer_text": "",
 }
 
 
 async def get_settings() -> dict:
     doc = await db.settings.find_one({"key": "site"}, {"_id": 0}) or {}
     return {**DEFAULT_SETTINGS, **{k: v for k, v in doc.items() if k != "key"}}
+
+
+def night_price(room: dict, d: str, settings: dict) -> tuple[float, str]:
+    base, label = room["price_per_night"], "Room charges"
+    if room.get("weekend_price") and date.fromisoformat(d).weekday() in settings.get("weekend_days", []):
+        base, label = room["weekend_price"], "Weekend nights"
+    pct, season = 0.0, ""
+    for s in settings.get("seasons", []):
+        if s.get("start") and s.get("end") and s["start"] <= d <= s["end"] and float(s.get("percent") or 0) > pct:
+            pct, season = float(s["percent"]), s.get("name") or "Season"
+    if pct:
+        label = f"{label} - {season} (+{pct:g}%)"
+    return round(base * (1 + pct / 100), 2), label
+
+
+def quote_room(room: dict, nights: list[str], settings: dict) -> dict:
+    lines: dict[tuple, dict] = {}
+    total = 0.0
+    for d in nights:
+        price, label = night_price(room, d, settings)
+        total += price
+        line = lines.setdefault((label, price), {"label": label, "rate": price, "nights": 0})
+        line["nights"] += 1
+    return {"nights": len(nights), "total": round(total, 2), "lines": list(lines.values())}
 
 
 async def room_booked_counts(room_id: str, dates: list[str], exclude_id: str | None = None) -> dict[str, int]:

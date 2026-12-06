@@ -38,10 +38,10 @@ const Hero = ({ s }) => {
   );
 };
 
-const STEPS = [
-  { icon: CalendarCheck, title: "Pick your dates", text: "Choose a room or trek and see live availability." },
-  { icon: QrCode, title: "Pay by UPI or bank", text: "Scan our UPI QR or transfer to our bank account." },
-  { icon: FileCheck2, title: "Upload & get confirmed", text: "Send the screenshot and reference number. We confirm and you get your invoice." },
+const steps = (s) => [
+  { icon: CalendarCheck, title: s.step1_title, text: s.step1_text },
+  { icon: QrCode, title: s.step2_title, text: s.step2_text },
+  { icon: FileCheck2, title: s.step3_title, text: s.step3_text },
 ];
 
 export default function Home() {
@@ -64,7 +64,7 @@ export default function Home() {
 
       <section className="mx-auto grid max-w-7xl gap-12 px-5 py-24 lg:grid-cols-[1.1fr_1fr] lg:px-8" data-testid="about-section">
         <motion.div {...fade}>
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Stay on a working Himalayan farm</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{s.about_title}</h2>
           <p className="mt-5 whitespace-pre-line text-base leading-relaxed text-muted-foreground md:text-lg">{s.about}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild data-testid="about-book-btn"><Link to="/rooms">Book your stay</Link></Button>
@@ -72,27 +72,27 @@ export default function Home() {
           </div>
         </motion.div>
         <motion.div {...fade} className="grid grid-cols-2 gap-3">
-          <img src="/images/farm1.jpg" alt="Farm houses in the valley" loading="lazy" className="aspect-[3/4] w-full rounded-lg object-cover" />
-          <img src="/images/farm2.jpg" alt="Traditional wooden house" loading="lazy" className="mt-10 aspect-[3/4] w-full rounded-lg object-cover" />
+          {s.about_image_1 && <img src={imgUrl(s.about_image_1)} alt={`${s.name} farm`} loading="lazy" className="aspect-[3/4] w-full rounded-lg object-cover" />}
+          {s.about_image_2 && <img src={imgUrl(s.about_image_2)} alt={`${s.name} house`} loading="lazy" className="mt-10 aspect-[3/4] w-full rounded-lg object-cover" />}
         </motion.div>
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-12 lg:px-8" data-testid="rooms-preview-section">
-        <SectionHead title="Rooms" sub="Simple, warm rooms with valley and river views." action={<Button variant="outline" asChild data-testid="all-rooms-btn"><Link to="/rooms">All rooms</Link></Button>} />
+        <SectionHead title={s.rooms_title} sub={s.rooms_sub} action={<Button variant="outline" asChild data-testid="all-rooms-btn"><Link to="/rooms">All rooms</Link></Button>} />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{rooms.slice(0, 3).map((r) => <motion.div key={r.id} {...fade}><RoomCard room={r} /></motion.div>)}</div>
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8" data-testid="tours-preview-section">
-        <SectionHead title="Treks & tours" sub="Guided walks and treks starting from our doorstep." action={<Button variant="outline" asChild data-testid="all-tours-btn"><Link to="/tours">All treks</Link></Button>} />
+        <SectionHead title={s.tours_title} sub={s.tours_sub} action={<Button variant="outline" asChild data-testid="all-tours-btn"><Link to="/tours">All treks</Link></Button>} />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{tours.slice(0, 3).map((t) => <motion.div key={t.id} {...fade}><TourCard tour={t} /></motion.div>)}</div>
       </section>
 
       <section className="bg-secondary py-20" data-testid="food-preview-section">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-2 lg:px-8">
-          <img src="/images/food1.jpg" alt="Farm-cooked thukpa and momos" loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
+          {s.food_image && <img src={imgUrl(s.food_image)} alt={s.food_title} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />}
           <div>
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Farm food, added to your room bill</h2>
-            <p className="mt-4 text-base text-muted-foreground md:text-lg">Pre-order breakfast, lunch or dinner for a time that suits you. It goes straight onto your stay invoice.</p>
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{s.food_title}</h2>
+            <p className="mt-4 text-base text-muted-foreground md:text-lg">{s.food_text}</p>
             <ul className="mt-6 divide-y divide-border border-y border-border">
               {menu.slice(0, 5).map((m) => (
                 <li key={m.id} className="flex items-center justify-between py-3 text-sm"><span>{m.name}</span><span className="tabular-nums font-medium">{inr(m.price)}</span></li>
@@ -104,9 +104,9 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-24 lg:px-8" data-testid="how-to-book-section">
-        <SectionHead title="How booking works" />
+        <SectionHead title={s.steps_title} />
         <div className="grid gap-6 md:grid-cols-3">
-          {STEPS.map((st) => (
+          {steps(s).map((st) => (
             <motion.div key={st.title} {...fade} className="rounded-lg border border-border bg-white p-6">
               <st.icon className="h-6 w-6 text-primary" />
               <h3 className="mt-4 text-lg font-semibold">{st.title}</h3>
@@ -118,7 +118,7 @@ export default function Home() {
 
       <section id="location" className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1fr_1.4fr] lg:px-8" data-testid="location-section">
         <div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Find us</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{s.location_title}</h2>
           <p className="mt-4 flex gap-2 text-base"><MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />{s.address}</p>
           <p className="mt-3 flex gap-2 text-base"><Phone className="mt-1 h-4 w-4 shrink-0 text-primary" /><a href={`tel:${s.phone}`}>{s.phone}</a></p>
           <p className="mt-3 text-sm text-muted-foreground">Check-in from {s.check_in_time} · Check-out by {s.check_out_time}</p>

@@ -4,7 +4,8 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field
 
-from core import db, new_id, now_iso, parse_date, nights_between, get_current_user, get_settings, save_upload, room_booked_counts
+from core import db, new_id, now_iso, parse_date, nights_between, get_current_user, get_settings, save_upload, room_booked_counts, quote_room
+from notify import fire_payment_alert
 from routes_public import tour_seats_left
 
 router = APIRouter(prefix="/api")
@@ -53,8 +54,9 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
         unavailable = [d for d in nights if d in blocked or counts.get(d, 0) >= room.get("units", 1)]
         if unavailable:
             raise HTTPException(status_code=409, detail=f"Not available on: {', '.join(unavailable)}")
+        q = quote_room(room, nights, await get_settings())
         base.update({"room_id": room["id"], "item_name": room["name"], "check_in": ci.isoformat(), "check_out": co.isoformat(),
-                     "nights": len(nights), "unit_price": room["price_per_night"], "amount": room["price_per_night"] * len(nights)})
+                     "nights": len(nights), "unit_price": room["price_per_night"], "amount": q["total"], "price_lines": q["lines"]})
     else:
         tour = await db.tours.find_one({"id": body.tour_id, "active": True}, {"_id": 0})
         if not tour:
@@ -116,7 +118,9 @@ async def submit_payment(booking_id: str, reference: str = Form(..., min_length=
     path = await save_upload(screenshot, "private", b["user_id"])
     payment = {"reference": reference.strip(), "method": method, "screenshot": path, "submitted_at": now_iso()}
     await db.bookings.update_one({"id": booking_id}, {"$set": {"payment": payment, "status": "payment_submitted", "admin_note": ""}})
-    return {**b, "payment": payment, "status": "payment_submitted"}
+    updated = {**b, "payment": payment, "status": "payment_submitted"}
+    fire_payment_alert(updated)
+    return updated
 
 
 class FoodItemIn(BaseModel):

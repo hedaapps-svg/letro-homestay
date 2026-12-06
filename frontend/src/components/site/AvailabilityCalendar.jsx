@@ -22,10 +22,14 @@ const cellClass = (status, selected, inRange) => {
 export const AvailabilityCalendar = ({ roomId, mode = "select", checkIn, checkOut, onSelect, onToggleBlock, refreshKey }) => {
   const [month, setMonth] = useState(monthStartOf(checkIn || todayISO()));
   const [data, setData] = useState({});
+  const [prices, setPrices] = useState({});
 
   useEffect(() => {
     api.get(`/rooms/${roomId}/availability`, { params: { start: month, days: daysInMonth(month) } })
-      .then(({ data: d }) => setData((prev) => ({ ...prev, ...d.dates })))
+      .then(({ data: d }) => {
+        setData((prev) => ({ ...prev, ...d.dates }));
+        setPrices((prev) => ({ ...prev, ...d.prices }));
+      })
       .catch(() => {});
   }, [roomId, month, refreshKey]);
 
@@ -70,8 +74,9 @@ export const AvailabilityCalendar = ({ roomId, mode = "select", checkIn, checkOu
           const inRange = checkIn && checkOut && d > checkIn && d < checkOut;
           return (
             <button type="button" key={d} data-testid={`calendar-day-${d}`} data-status={data[d] || "loading"} onClick={() => click(d)}
-              className={`h-10 rounded-md text-sm tabular-nums transition-colors ${cellClass(data[d], selected, inRange)}`}>
-              {Number(d.slice(8))}
+              className={`flex h-12 flex-col items-center justify-center rounded-md text-sm tabular-nums transition-colors ${cellClass(data[d], selected, inRange)}`}>
+              <span>{Number(d.slice(8))}</span>
+              {data[d] === "available" && prices[d] != null && <span className={`text-[10px] leading-none ${selected ? "text-white/80" : "text-muted-foreground"}`}>{prices[d] >= 1000 ? `${(prices[d] / 1000).toFixed(1).replace(/\.0$/, "")}k` : prices[d]}</span>}
             </button>
           );
         })}

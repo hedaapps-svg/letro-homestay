@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Leaf } from "lucide-react";
 import { api, imgUrl, inr } from "@/lib/api";
+import { useApp } from "@/context/AppContext";
 import { Seo } from "@/components/site/Seo";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +20,7 @@ export const VegMark = ({ veg }) => (
 );
 
 export default function MenuPage() {
+  const { settings: s } = useApp();
   const [items, setItems] = useState([]);
   useEffect(() => {
     api.get("/menu").then((r) => setItems(r.data));
@@ -30,8 +32,8 @@ export default function MenuPage() {
       <Seo title="Farm Food Menu" description="Home-cooked farm meals at Letro Farmstay: thukpa, momos, thalis and butter tea. Pre-order lunch or dinner during your stay." />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">Farm food menu</h1>
-          <p className="mt-3 max-w-xl text-base text-muted-foreground md:text-lg">Staying with us? Pre-order a meal for your chosen time. It is added to your room bill.</p>
+          <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">{s?.menu_title}</h1>
+          <p className="mt-3 max-w-xl text-base text-muted-foreground md:text-lg">{s?.menu_intro}</p>
         </div>
         <Button asChild data-testid="menu-order-btn"><Link to="/order-food"><Leaf className="mr-1.5 h-4 w-4" />Order to my room</Link></Button>
       </div>

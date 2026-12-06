@@ -64,7 +64,8 @@ export default function Invoice() {
           <thead><tr className="border-b-2 border-foreground/80 text-left text-xs text-muted-foreground"><th className="py-2">Description</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Rate</th><th className="py-2 text-right">Amount</th></tr></thead>
           <tbody>
             {b.type === "room"
-              ? <Line desc={b.item_name} sub="Room charges (per night)" qty={b.nights} rate={b.unit_price} amount={b.amount} />
+              ? (b.price_lines?.length ? b.price_lines.map((l, i) => <Line key={`r${i}`} desc={b.item_name} sub={`${l.label} (per night)`} qty={l.nights} rate={l.rate} amount={l.rate * l.nights} />)
+                : <Line desc={b.item_name} sub="Room charges (per night)" qty={b.nights} rate={b.unit_price} amount={b.amount} />)
               : <Line desc={b.item_name} sub="Tour / trek (per person)" qty={b.guests} rate={b.unit_price} amount={b.amount} />}
             {inv.food_orders.flatMap((o) => o.items.map((it, i) => (
               <Line key={`${o.id}-${i}`} desc={it.name} sub={`${o.meal_type} · ${fmtDate(o.meal_date)} ${o.meal_time}`} qty={it.qty} rate={it.price} amount={it.price * it.qty} />

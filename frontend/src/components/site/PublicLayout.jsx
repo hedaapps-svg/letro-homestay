@@ -12,6 +12,7 @@ const Footer = () => {
         <div className="space-y-4">
           <Brand light />
           <p className="max-w-xs text-sm text-white/75">{s.tagline}</p>
+          {s.footer_text && <p className="max-w-xs whitespace-pre-line text-sm text-white/65" data-testid="footer-text">{s.footer_text}</p>}
         </div>
         <div className="space-y-3 text-sm text-white/85">
           <p className="flex gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><a href={s.map_link} target="_blank" rel="noreferrer" className="hover:underline">{s.address}</a></p>

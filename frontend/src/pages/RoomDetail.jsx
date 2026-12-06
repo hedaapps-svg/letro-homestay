@@ -20,7 +20,16 @@ const BookingBox = ({ room }) => {
   const [guests, setGuests] = useState(1);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [quote, setQuote] = useState(null);
   const nights = range.checkIn && range.checkOut ? nightsBetween(range.checkIn, range.checkOut) : 0;
+
+  useEffect(() => {
+    if (!nights) {
+      setQuote(null);
+      return;
+    }
+    api.get(`/rooms/${room.id}/quote`, { params: { check_in: range.checkIn, check_out: range.checkOut } }).then((r) => setQuote(r.data)).catch(() => setQuote(null));
+  }, [room.id, range.checkIn, range.checkOut, nights]);
 
   const book = async () => {
     if (!user) return navigate(`/login?next=/rooms/${room.slug}`);
@@ -52,9 +61,14 @@ const BookingBox = ({ room }) => {
           <Label htmlFor="notes">Note for the host (optional)</Label>
           <Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} data-testid="room-notes-input" />
         </div>
+        {quote && quote.lines.length > 0 && (
+          <ul className="space-y-1 text-sm" data-testid="room-price-lines">
+            {quote.lines.map((l) => <li key={l.label + l.rate} className="flex justify-between gap-3"><span className="text-muted-foreground">{l.label}: {inr(l.rate)} × {l.nights}</span><span className="tabular-nums">{inr(l.rate * l.nights)}</span></li>)}
+          </ul>
+        )}
         <div className="flex items-center justify-between border-t border-border pt-4">
-          <span className="text-sm text-muted-foreground">{nights ? `${inr(room.price_per_night)} × ${nights} night${nights > 1 ? "s" : ""}` : "Select dates on the calendar"}</span>
-          <span className="text-xl font-semibold tabular-nums" data-testid="room-total">{inr(room.price_per_night * nights)}</span>
+          <span className="text-sm text-muted-foreground">{nights ? `${nights} night${nights > 1 ? "s" : ""}` : "Select dates on the calendar"}</span>
+          <span className="text-xl font-semibold tabular-nums" data-testid="room-total">{inr(quote ? quote.total : 0)}</span>
         </div>
         <Button className="h-11 w-full" disabled={!nights || busy} onClick={book} data-testid="room-book-btn">
           {busy ? "Booking..." : user ? "Book & pay" : "Sign in to book"}
@@ -89,6 +103,7 @@ export default function RoomDetail() {
             {room.bed_type && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4" />{room.bed_type}</span>}
           </p>
           <p className="mt-4 text-2xl font-semibold tabular-nums text-primary" data-testid="room-price">{inr(room.price_per_night)} <span className="text-base font-normal text-muted-foreground">/ night</span></p>
+          {room.weekend_price > 0 && <p className="mt-1 text-sm text-muted-foreground" data-testid="room-weekend-price">Weekend nights {inr(room.weekend_price)}. Festival dates may cost more; the calendar shows each night's price.</p>}
           <p className="mt-6 whitespace-pre-line text-base leading-relaxed text-foreground/85">{room.description}</p>
           {room.amenities?.length > 0 && (
             <div className="mt-8">
