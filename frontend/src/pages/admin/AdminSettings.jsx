@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api, errMsg, fmtDate } from "@/lib/api";
+import { api, errMsg, fmtDate, API, TOKEN_KEY } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { PageHeader } from "@/components/admin/AdminLayout";
 import { FieldsForm } from "@/components/admin/FieldsForm";
@@ -132,6 +132,7 @@ export default function AdminSettings() {
         <TabsList className="flex h-auto flex-wrap justify-start">
           {Object.entries(GROUPS).map(([k, g]) => <TabsTrigger key={k} value={k} data-testid={`settings-tab-${k}`}>{g.label}</TabsTrigger>)}
           <TabsTrigger value="account" data-testid="settings-tab-account">Admin password</TabsTrigger>
+          <TabsTrigger value="backup" data-testid="settings-tab-backup">Download backup</TabsTrigger>
         </TabsList>
         {Object.entries(GROUPS).map(([k, g]) => (
           <TabsContent key={k} value={k} className="mt-6 max-w-3xl rounded-lg border border-border bg-white p-5">
@@ -141,6 +142,13 @@ export default function AdminSettings() {
           </TabsContent>
         ))}
         <TabsContent value="account" className="mt-6 max-w-3xl rounded-lg border border-border bg-white p-5"><PasswordForm /></TabsContent>
+        <TabsContent value="backup" className="mt-6 max-w-3xl space-y-3 rounded-lg border border-border bg-white p-5">
+          <p className="text-sm text-muted-foreground">Download the website code and database backup (only works while signed in as admin).</p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild data-testid="download-website-btn"><a href={`${API}/downloads/website?auth=${localStorage.getItem(TOKEN_KEY)}`}>Download website (zip)</a></Button>
+            <Button variant="outline" asChild data-testid="download-database-btn"><a href={`${API}/downloads/database?auth=${localStorage.getItem(TOKEN_KEY)}`}>Download database (zip)</a></Button>
+          </div>
+        </TabsContent>
       </Tabs>
     </div>
   );

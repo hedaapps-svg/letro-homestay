@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime, timezone, timedelta, date
 
 from fastapi import APIRouter, Depends, HTTPException, Header, Query, Request
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
+from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 
 from core import (
@@ -224,6 +225,21 @@ async def serve_file(path: str, auth: str | None = Query(None), authorization: s
     data, ctype = await asyncio.to_thread(get_object, path)
     headers = {"Cache-Control": "public, max-age=604800" if record["visibility"] == "public" else "private, no-store"}
     return Response(content=data, media_type=record.get("content_type", ctype), headers=headers)
+
+
+DOWNLOADS_DIR = Path(__file__).parent.parent / "downloads"
+DOWNLOAD_FILES = {"website": "letro_website.zip", "database": "letro_database.zip"}
+
+
+@router.get("/downloads/{name}")
+async def download_backup(name: str, auth: str | None = Query(None)):
+    user = await user_from_token(auth)
+    if not user or user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin sign-in required")
+    path = DOWNLOADS_DIR / DOWNLOAD_FILES.get(name, "")
+    if name not in DOWNLOAD_FILES or not path.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(path, media_type="application/zip", filename=path.name)
 
 
 @router.get("/sitemap.xml")
