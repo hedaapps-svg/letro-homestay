@@ -1,0 +1,52 @@
+{
+  "summary": "First full E2E run of Letro Farmstay. Backend: 28 pytest cases (auth/captcha, rooms availability/overlap/block, payment upload + private screenshot ACL, admin approve/reject/re-pay, tours seats, food order rules, invoice/tax/settle, catalog CRUD + soft delete, expenses/reports, settings, sitemap/robots) -> 27 pass, 1 fail (500 on invalid catalog payload). Frontend (Playwright, desktop + mobile 390px): register with wrong/correct captcha, guest blocked from /admin, room calendar select + total + Book & pay -> /pay/:id, payment proof upload -> payment_submitted, food order (meal type/date/time/qty/total) visible in guest + admin food orders, admin login redirect, 'To verify' filter, dialog with private screenshot rendered, approve -> confirmed, food status change, invoice (name/address/logo/food lines/GST/paid/balance) and 'Check out & mark bill paid' -> balance 0 + PAID stamp, settings edit (name, tax, logo, UPI ID, UPI QR) reflected on site/payment/invoice, room add with photo upload/edit price/Dates dialog/soft delete, tour booking (seats 10->7), reports KPIs + expense add/delete + CSV download, per-route page titles, mobile layouts (no horizontal overflow). All core flows work.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/bookings/{id}/payment", "issue": "Does not re-check room availability / tour seats. A 'rejected' booking (dates released because rejected is not in the hold statuses) or a pending_payment booking older than 24h (hold expired) can be paid again even after another guest has booked the same dates -> double booking. Fix: when status is rejected or pending older than PENDING_HOLD_HOURS, re-run room_booked_counts(room_id, nights, exclude_id=booking_id) + blocked dates (and tour_seats_left for tours) and return 409 if no longer available.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST/PUT /api/admin/catalog/{kind}", "issue": "Invalid payload (e.g. {'name':'X'} without price) returns 500 Internal Server Error: _validate() calls the Pydantic model manually and the ValidationError is not caught. Catch pydantic.ValidationError and raise HTTPException(422/400) with the message."},
+      {"endpoint": "POST /api/auth/login", "issue": "Lockout is per username only: anyone can lock the admin account (khandunamgye) for 15 minutes by sending 5 wrong passwords (DoS). Consider keying by username+IP or adding captcha after N failures instead of hard lock."},
+      {"endpoint": "GET /api/bookings/{id}/invoice", "issue": "Invoice is computed live from current settings: changing tax_percent/name/logo later retroactively changes already-settled invoices (a checked-out invoice paid at ₹5,900 became 'Paid ₹6,195' after setting GST 5%). Snapshot tax_percent/grand_total on the booking at checkout/settle."},
+      {"endpoint": "Payment amount vs tax", "issue": "When tax_percent > 0, the payment page asks for booking.amount (no tax) while the invoice adds GST on the room, leaving a balance due equal to room tax after confirmation. Decide whether the advance should include tax."},
+      {"endpoint": "GET /api/admin/reports", "issue": "Food income counts every non-cancelled food order by meal_date, even if its room booking was later rejected/cancelled. Also tax collected is not included in income."},
+      {"endpoint": "tour_seats_left (routes_public.py)", "issue": "Counts pending_payment tour bookings forever (no 24h hold expiry like rooms) – abandoned unpaid tour bookings permanently consume seats."},
+      {"endpoint": "save_upload / get_object (core.py)", "issue": "Use synchronous requests inside async handlers (blocking event loop during object-storage upload/download). Wrap with asyncio.to_thread or use httpx.AsyncClient."},
+      {"endpoint": "POST /api/food-orders", "issue": "No check that a menu item's category matches meal_type (e.g. 'Farm Breakfast' accepted as dinner). Possibly acceptable, flag for product decision."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home hero / Admin Food orders / Reports / Tour admin dates", "issues": ["Browser-native date pickers (input type=date) used for hero check-in/out, admin food date filter, reports range, expense date and tour dates – inconsistent with shadcn UI; consider shadcn Calendar/Popover", "Native <select> used for food order status, expense category and FieldsForm select fields"]},
+      {"screen": "Order food page", "issues": ["Menu categories sorted alphabetically (Beverages, Breakfast, Dinner, Lunch); better order Breakfast/Lunch/Dinner/Beverages or highlight the category matching the selected meal"]},
+      {"screen": "Admin Food orders", "issues": ["Only shows a single date (default today); upcoming orders for later dates are not visible without changing the date – consider an 'upcoming' view"]},
+      {"screen": "Login/Register pages", "issues": ["Document title stays the homepage SEO title on /login and /register (other routes set their own titles)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_letro_api.py", "/app/backend/tests/conftest.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Re-validate availability/seats in submit_payment for rejected or hold-expired bookings (prevent double booking)",
+    "Return 422/400 instead of 500 for invalid admin catalog payloads (catch pydantic ValidationError in _validate)",
+    "Snapshot invoice totals/tax at settle so later settings changes don't alter historical invoices; decide whether payment amount should include tax",
+    "Harden login lockout so admin cannot be locked out by strangers",
+    "Apply 24h hold expiry to pending tour bookings; exclude food orders of rejected/cancelled bookings from reports",
+    "Optional: replace native date inputs/selects with shadcn components"
+  ],
+  "critical_code_review_comments": [
+    "routes_guest.submit_payment lacks availability re-check (double-booking risk)",
+    "routes_admin._validate raises raw pydantic ValidationError -> 500",
+    "Blocking sync HTTP (requests) in async upload/serve paths",
+    "No booking race protection: two concurrent POST /api/bookings for the last unit can both pass room_booked_counts (no transaction/lock) – low risk for a small homestay",
+    "Private files accessed with JWT in ?auth query string – tokens may appear in proxy logs/browser history; acceptable but consider short-lived signed URLs",
+    "Seed tour dates are fixed at seed time (next 6 Saturdays) and will expire; admin must maintain dates"
+  ],
+  "updated_files": ["/app/backend/tests/test_letro_api.py", "/app/backend/tests/conftest.py"],
+  "success_rate": {"backend": "96% (27/28)", "frontend": "100% of tested flows"},
+  "test_credentials": "admin khandunamgye / Letro@3458255a (from /app/memory/test_credentials.md). Guests created via register with self-inserted captcha docs (sha256 of 'ABCDE').",
+  "seed_data_creation": "All test users (test_*), bookings, food orders, expenses, TEST_ rooms/tours/menu items, uploaded file records and captcha docs were deleted by id. Settings doc restored exactly to its original state ({upi_id:'[yourname@upi]'}). A booking by 'Brooke Hoffman' (LF2612066997) exists that was not created by this run – untouched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_letro_api.py -n 0 -v (tests are sequential/stateful; conftest cleans up by id via direct Mongo). conftest.make_captcha inserts a captcha doc so registration works. For UI registration, route /api/captcha in Playwright to return a captcha_id you pre-inserted. Settings field testids: field-<name>, image upload inputs field-<name>-upload-input. Expected failing test until fixed: TestCatalog::test_invalid_payload (500)."
+}

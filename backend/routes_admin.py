@@ -1,8 +1,8 @@
 import re
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from core import db, new_id, now_iso, parse_date, require_admin, save_upload, get_settings, DEFAULT_SETTINGS
 
@@ -70,7 +70,10 @@ def _coll(kind: str):
 
 
 def _validate(kind: str, payload: dict) -> dict:
-    data = COLLECTIONS[kind](**payload).model_dump()
+    try:
+        data = COLLECTIONS[kind](**payload).model_dump()
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail="; ".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()))
     if kind == "tours":
         data["dates"] = sorted({parse_date(d).isoformat() for d in data["dates"]})
     if kind != "menu":
@@ -181,10 +184,12 @@ async def stats():
 
 
 @router.get("/food-orders")
-async def admin_food_orders(meal_date: str | None = None, status: str | None = None):
+async def admin_food_orders(meal_date: str | None = None, status: str | None = None, upcoming: bool = False):
     query = {}
     if meal_date:
         query["meal_date"] = meal_date
+    elif upcoming:
+        query["meal_date"] = {"$gte": date.today().isoformat()}
     if status and status != "all":
         query["status"] = status
     return await db.food_orders.find(query, {"_id": 0}).sort([("meal_date", -1), ("meal_time", 1)]).to_list(1000)
@@ -240,7 +245,9 @@ async def reports(start: str, end: str):
     def bucket(d: str) -> dict:
         return months.setdefault(d[:7], {"month": d[:7], "rooms": 0, "tours": 0, "food": 0, "expenses": 0})
 
+    valid_ids = set()
     async for b in db.bookings.find({"status": {"$in": ["confirmed", "checked_out"]}}, {"_id": 0}):
+        valid_ids.add(b["id"])
         d = b.get("check_in") or b.get("tour_date")
         if d and s <= d <= e:
             key = "rooms" if b["type"] == "room" else "tours"
@@ -250,6 +257,8 @@ async def reports(start: str, end: str):
             else:
                 tour += b["amount"]
     async for o in db.food_orders.find({"status": {"$ne": "cancelled"}, "meal_date": {"$gte": s, "$lte": e}}, {"_id": 0}):
+        if o["booking_id"] not in valid_ids:
+            continue
         bucket(o["meal_date"])["food"] += o["total"]
         food += o["total"]
     exp_total, by_cat = 0, {}

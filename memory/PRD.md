@@ -1,0 +1,41 @@
+# Letro Farmstay (letrosangti.com) — PRD
+
+## Original problem statement
+Domain:letrosangti.com
+Features:-
+1.Online Booking
+2.Dates Availability, Room Availability Management with photos editable along with price.
+3.Secure Payment to Personal Account for booking( Will add my bank details and UPI QR which can be changed or update in backend)
+4.Tour Packages/trekking section which can be editable with pricing,images,dates.
+5.Create Account/Admin Panel
+6.Income Report/ Profit Report
+7.Food Menu Selection with prices/Order using website which can be editable in backend ( can select suitable lunch/dinner time and this will be added in room bill together.
+8. Invoice generation with proper homestay name, address, logo.
+
+User choices: admin username/password (khandunamgye); guests self-register with self-built captcha; account required to book; payment = upload screenshot + reference, admin approves; Name "Letro Farmstay", address from Google Maps link; name/address/logo/SEO editable in backend; latest SEO practices.
+
+## Architecture
+- FastAPI (core.py, routes_public.py, routes_guest.py, routes_admin.py, seed.py) + MongoDB; Emergent object storage for images (public) and payment screenshots (private, owner/admin only).
+- Custom auth: bcrypt + JWT bearer (7 days), login lockout per username+IP, PNG captcha (Pillow) on register.
+- React 19 + Tailwind + shadcn; react-helmet-async for per-page SEO; JSON-LD (LodgingBusiness, HotelRoom, TouristTrip); /api/sitemap.xml; robots.txt.
+
+## Personas
+- Guest traveller (books rooms/treks, pays via UPI/bank, orders meals, downloads invoice)
+- Host/admin Khandu Namgye (approves payments, manages rooms/dates/tours/menu, reports, settings)
+
+## Implemented (2026-12-06)
+- Public: home, rooms, room detail with live availability calendar, treks/tours with dates & seats, menu, location map
+- Booking flow → payment page (bank details, UPI ID, QR, UPI deep link, screenshot+ref upload) → admin approve/reject → confirmed; 24h hold for unpaid bookings; re-check availability on payment
+- Food ordering for active room bookings with meal type/date/time slots → added to room invoice
+- Printable invoice with name, address, logo, GSTIN, room/tour + food lines, GST (snapshot at booking), paid/balance, PAID stamp
+- Admin: bookings dashboard + stats, rooms CRUD (photos, price, units) + open/close dates, tours CRUD (dates, images), menu CRUD, food orders board, income/profit report with expenses + CSV export, guests list, settings (details, logo, bank/UPI/QR, meal times, SEO), password change
+- Tested: iteration_1 (28/28 backend after fixes, frontend flows pass)
+
+## Backlog
+- P1: Email/WhatsApp notification to host on new payment proof and to guest on confirmation
+- P1: Seasonal/weekend pricing for rooms
+- P2: Gallery page, guest reviews, blog for SEO; server-side prerendering for richer crawler content
+- P2: shadcn date pickers instead of native date inputs
+
+## Next tasks
+- Owner to fill real phone, email, bank, UPI ID, QR, logo, photos and prices in Admin → Settings / Rooms

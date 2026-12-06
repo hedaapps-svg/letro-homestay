@@ -65,6 +65,9 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
             raise HTTPException(status_code=409, detail="Not enough seats left on this date")
         base.update({"tour_id": tour["id"], "item_name": tour["name"], "tour_date": body.tour_date,
                      "unit_price": tour["price_per_person"], "amount": tour["price_per_person"] * body.guests})
+    settings = await get_settings()
+    base["tax_percent"] = float(settings.get("tax_percent") or 0)
+    base["pay_amount"] = round(base["amount"] * (1 + base["tax_percent"] / 100), 2)
     await db.bookings.insert_one(base)
     base.pop("_id", None)
     return base
@@ -89,12 +92,27 @@ async def cancel_booking(booking_id: str, user: dict = Depends(get_current_user)
     return {"ok": True}
 
 
+async def check_still_available(b: dict) -> None:
+    if b["type"] == "room":
+        room = await db.rooms.find_one({"id": b["room_id"]}, {"_id": 0}) or {}
+        nights = nights_between(parse_date(b["check_in"]), parse_date(b["check_out"]))
+        counts = await room_booked_counts(b["room_id"], nights, exclude_id=b["id"])
+        blocked = set(room.get("blocked_dates", []))
+        if any(d in blocked or counts.get(d, 0) >= room.get("units", 1) for d in nights):
+            raise HTTPException(status_code=409, detail="Sorry, these dates were taken meanwhile. Please make a new booking.")
+    else:
+        tour = await db.tours.find_one({"id": b["tour_id"]}, {"_id": 0}) or {"id": b["tour_id"], "max_group": 0}
+        if await tour_seats_left(tour, b["tour_date"], exclude_id=b["id"]) < b["guests"]:
+            raise HTTPException(status_code=409, detail="Sorry, the seats were taken meanwhile. Please make a new booking.")
+
+
 @router.post("/bookings/{booking_id}/payment")
 async def submit_payment(booking_id: str, reference: str = Form(..., min_length=4, max_length=60),
                          method: str = Form("UPI"), screenshot: UploadFile = File(...), user: dict = Depends(get_current_user)):
     b = await own_booking(booking_id, user)
     if b["status"] not in ("pending_payment", "rejected"):
         raise HTTPException(status_code=400, detail="Payment already submitted for this booking")
+    await check_still_available(b)
     path = await save_upload(screenshot, "private", b["user_id"])
     payment = {"reference": reference.strip(), "method": method, "screenshot": path, "submitted_at": now_iso()}
     await db.bookings.update_one({"id": booking_id}, {"$set": {"payment": payment, "status": "payment_submitted", "admin_note": ""}})
@@ -161,9 +179,10 @@ async def invoice(booking_id: str, user: dict = Depends(get_current_user)):
     food = await db.food_orders.find({"booking_id": booking_id, "status": {"$ne": "cancelled"}}, {"_id": 0}).sort("meal_date", 1).to_list(500)
     food_total = sum(o["total"] for o in food)
     subtotal = b["amount"] + food_total
-    tax = round(subtotal * float(s.get("tax_percent") or 0) / 100, 2)
+    tax_pct = b.get("tax_percent", float(s.get("tax_percent") or 0))
+    tax = round(subtotal * tax_pct / 100, 2)
     grand = round(subtotal + tax, 2)
-    paid = grand if b.get("settled") else (b["amount"] if b["status"] in ("confirmed", "checked_out") else 0)
+    paid = grand if b.get("settled") else (b.get("pay_amount", b["amount"]) if b["status"] in ("confirmed", "checked_out") else 0)
     return {"booking": b, "food_orders": food, "food_total": food_total, "subtotal": subtotal, "tax": tax,
-            "tax_percent": s.get("tax_percent") or 0, "grand_total": grand, "paid": paid, "balance": round(max(grand - paid, 0), 2),
+            "tax_percent": tax_pct, "grand_total": grand, "paid": paid, "balance": round(max(grand - paid, 0), 2),
             "settings": {k: s[k] for k in ("name", "address", "phone", "email", "gstin", "logo", "invoice_footer", "site_url", "upi_id")}}

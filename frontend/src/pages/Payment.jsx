@@ -75,7 +75,8 @@ export default function Payment() {
 
   if (!b || !s) return <div className="h-screen" />;
   const canPay = ["pending_payment", "rejected"].includes(b.status);
-  const upiLink = `upi://pay?pa=${encodeURIComponent(s.upi_id)}&pn=${encodeURIComponent(s.name)}&am=${b.amount}&cu=INR&tn=${b.booking_no}`;
+  const payAmount = b.pay_amount ?? b.amount;
+  const upiLink = `upi://pay?pa=${encodeURIComponent(s.upi_id)}&pn=${encodeURIComponent(s.name)}&am=${payAmount}&cu=INR&tn=${b.booking_no}`;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-12 lg:px-8" data-testid="payment-page">
@@ -88,7 +89,7 @@ export default function Payment() {
         <div><p className="text-xs text-muted-foreground">Booking</p><p className="font-medium tabular-nums" data-testid="payment-booking-no">{b.booking_no}</p></div>
         <div><p className="text-xs text-muted-foreground">For</p><p className="font-medium">{b.item_name}</p></div>
         <div><p className="text-xs text-muted-foreground">Dates</p><p className="font-medium tabular-nums">{b.type === "room" ? `${fmtDate(b.check_in)} → ${fmtDate(b.check_out)}` : fmtDate(b.tour_date)}</p></div>
-        <div><p className="text-xs text-muted-foreground">Amount to pay</p><p className="text-xl font-semibold tabular-nums text-primary" data-testid="payment-amount">{inr(b.amount)}</p></div>
+        <div><p className="text-xs text-muted-foreground">Amount to pay</p><p className="text-xl font-semibold tabular-nums text-primary" data-testid="payment-amount">{inr(payAmount)}</p>{b.tax_percent > 0 && <p className="text-xs text-muted-foreground">incl. {b.tax_percent}% GST</p>}</div>
       </div>
       {b.status === "rejected" && b.admin_note && <p className="mt-4 rounded-md bg-[#f9dedc] p-3 text-sm text-[#410e0b]" data-testid="payment-rejected-note">Host note: {b.admin_note}</p>}
       {!canPay ? (
@@ -111,7 +112,7 @@ export default function Payment() {
               <CopyRow label="Account number" value={s.bank_account_number} id="acc-no" />
               <CopyRow label="IFSC" value={s.bank_ifsc} id="ifsc" />
               <CopyRow label="Bank" value={`${s.bank_name}, ${s.bank_branch}`} id="bank" />
-              <CopyRow label="Amount" value={b.amount} id="amount" />
+              <CopyRow label="Amount" value={payAmount} id="amount" />
             </div>
           </div>
           <UploadForm booking={b} onDone={() => navigate("/account")} />

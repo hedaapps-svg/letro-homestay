@@ -4,6 +4,7 @@ import { api, inr, fmtDate, todayISO, errMsg } from "@/lib/api";
 import { PageHeader } from "@/components/admin/AdminLayout";
 import { StatusPill } from "@/components/site/StatusPill";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 const MEALS = ["breakfast", "lunch", "dinner"];
 const STATUSES = ["placed", "preparing", "served", "cancelled"];
@@ -11,7 +12,7 @@ const STATUSES = ["placed", "preparing", "served", "cancelled"];
 export default function AdminFoodOrders() {
   const [date, setDate] = useState(todayISO());
   const [rows, setRows] = useState([]);
-  const load = () => api.get("/admin/food-orders", { params: { meal_date: date || undefined } }).then((r) => setRows(r.data));
+  const load = () => api.get("/admin/food-orders", { params: date ? { meal_date: date } : { upcoming: true } }).then((r) => setRows(r.data));
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -29,7 +30,7 @@ export default function AdminFoodOrders() {
   return (
     <div data-testid="admin-food-orders-page">
       <PageHeader title="Food orders" sub="Meals ordered by staying guests. They are added to the room bill."
-        action={<Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44" data-testid="food-date-filter" />} />
+        action={<div className="flex gap-2"><Button variant={date ? "outline" : "default"} onClick={() => setDate("")} data-testid="food-upcoming-btn">All upcoming</Button><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44" data-testid="food-date-filter" /></div>} />
       <div className="grid gap-6 lg:grid-cols-3">
         {MEALS.map((m) => {
           const list = rows.filter((o) => o.meal_type === m).sort((a, b) => a.meal_time.localeCompare(b.meal_time));

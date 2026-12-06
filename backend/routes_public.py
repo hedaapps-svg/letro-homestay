@@ -1,4 +1,5 @@
 import io
+import asyncio
 import base64
 import random
 import hashlib
@@ -6,7 +7,7 @@ import hashlib
 from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime, timezone, timedelta, date
 
-from fastapi import APIRouter, Depends, HTTPException, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, Header, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, EmailStr
 
@@ -91,9 +92,10 @@ async def register(body: RegisterIn):
 
 
 @router.post("/auth/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request):
     username = body.username.strip().lower()
-    attempt = await db.login_attempts.find_one({"username": username}) or {}
+    key = f"{username}|{request.headers.get('x-forwarded-for', request.client.host if request.client else '').split(',')[0].strip()}"
+    attempt = await db.login_attempts.find_one({"username": key}) or {}
     if attempt.get("locked_until", "") > now_iso():
         raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
     user = await db.users.find_one({"$or": [{"username": username}, {"email": username}]}, {"_id": 0})
@@ -102,9 +104,9 @@ async def login(body: LoginIn):
         upd = {"fails": fails}
         if fails >= 5:
             upd = {"fails": 0, "locked_until": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()}
-        await db.login_attempts.update_one({"username": username}, {"$set": upd}, upsert=True)
+        await db.login_attempts.update_one({"username": key}, {"$set": upd}, upsert=True)
         raise HTTPException(status_code=401, detail="Wrong username or password")
-    await db.login_attempts.delete_one({"username": username})
+    await db.login_attempts.delete_one({"username": key})
     return {"token": create_token(user["id"], user["role"]), "user": public_user(user)}
 
 
@@ -168,10 +170,15 @@ async def list_tours():
     return await db.tours.find({"active": True}, {"_id": 0}).sort("sort_order", 1).to_list(200)
 
 
-async def tour_seats_left(tour: dict, tour_date: str) -> int:
+async def tour_seats_left(tour: dict, tour_date: str, exclude_id: str | None = None) -> int:
+    hold_cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    q = {"type": "tour", "tour_id": tour["id"], "tour_date": tour_date,
+         "$or": [{"status": {"$in": ["payment_submitted", "confirmed", "checked_out"]}},
+                 {"status": "pending_payment", "created_at": {"$gte": hold_cutoff}}]}
+    if exclude_id:
+        q["id"] = {"$ne": exclude_id}
     booked = 0
-    async for b in db.bookings.find({"type": "tour", "tour_id": tour["id"], "tour_date": tour_date,
-                                     "status": {"$in": ["pending_payment", "payment_submitted", "confirmed", "checked_out"]}}, {"_id": 0, "guests": 1}):
+    async for b in db.bookings.find(q, {"_id": 0, "guests": 1}):
         booked += b.get("guests", 1)
     return max(tour.get("max_group", 10) - booked, 0)
 
@@ -201,7 +208,7 @@ async def serve_file(path: str, auth: str | None = Query(None), authorization: s
         user = await user_from_token(token)
         if not user or (user["role"] != "admin" and user["id"] != record["owner_id"]):
             raise HTTPException(status_code=403, detail="Not allowed")
-    data, ctype = get_object(path)
+    data, ctype = await asyncio.to_thread(get_object, path)
     headers = {"Cache-Control": "public, max-age=604800" if record["visibility"] == "public" else "private, no-store"}
     return Response(content=data, media_type=record.get("content_type", ctype), headers=headers)
 

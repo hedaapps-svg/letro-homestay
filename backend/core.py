@@ -1,4 +1,5 @@
 import os
+import asyncio
 import uuid
 import logging
 from datetime import datetime, timezone, timedelta, date
@@ -132,7 +133,7 @@ async def save_upload(file, visibility: str, owner_id: str) -> str:
     if len(data) > MAX_UPLOAD:
         raise HTTPException(status_code=400, detail="Image must be under 8 MB")
     path = f"{APP_PREFIX}/{visibility}/{owner_id}/{new_id()}.{IMAGE_TYPES[ctype]}"
-    result = put_object(path, data, ctype)
+    result = await asyncio.to_thread(put_object, path, data, ctype)
     await db.files.insert_one({
         "id": new_id(), "storage_path": result["path"], "visibility": visibility, "owner_id": owner_id,
         "content_type": ctype, "original_filename": file.filename, "size": len(data),
@@ -185,9 +186,6 @@ DEFAULT_SETTINGS = {
 async def get_settings() -> dict:
     doc = await db.settings.find_one({"key": "site"}, {"_id": 0}) or {}
     return {**DEFAULT_SETTINGS, **{k: v for k, v in doc.items() if k != "key"}}
-
-
-PUBLIC_SETTINGS_HIDDEN: set[str] = set()
 
 
 async def room_booked_counts(room_id: str, dates: list[str], exclude_id: str | None = None) -> dict[str, int]:

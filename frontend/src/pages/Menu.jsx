@@ -5,7 +5,12 @@ import { api, imgUrl, inr } from "@/lib/api";
 import { Seo } from "@/components/site/Seo";
 import { Button } from "@/components/ui/button";
 
-export const groupMenu = (items) => items.reduce((acc, m) => ({ ...acc, [m.category]: [...(acc[m.category] || []), m] }), {});
+const CAT_ORDER = ["Breakfast", "Lunch", "Dinner", "Snacks", "Beverages"];
+export const groupMenu = (items) => {
+  const g = items.reduce((acc, m) => ({ ...acc, [m.category]: [...(acc[m.category] || []), m] }), {});
+  const rank = (c) => (CAT_ORDER.indexOf(c) === -1 ? 99 : CAT_ORDER.indexOf(c));
+  return Object.fromEntries(Object.entries(g).sort(([a], [b]) => rank(a) - rank(b)));
+};
 
 export const VegMark = ({ veg }) => (
   <span title={veg ? "Vegetarian" : "Non-vegetarian"} className={`inline-grid h-4 w-4 place-items-center rounded-sm border ${veg ? "border-green-700" : "border-red-700"}`}>
