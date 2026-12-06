@@ -1,0 +1,43 @@
+{
+  "summary": "Tested the iteration-2 features: weekend and festival pricing, quotes, price_lines on bookings, invoices and the payment page, payment-proof alerts (email via Resend, WhatsApp skipped gracefully with no Twilio keys), the Booking alerts tab, the editable homepage/page content tab, and the previous regression suite. New suite tests/test_pricing_alerts.py: 18/18 passed. Regression tests/test_letro_api.py: 28/28 passed (the earlier invalid-payload 500 is now fixed). UI end-to-end via Playwright: pricing page toggles, add/remove/save seasons, invalid-season error toast, room form field-weekend_price, room detail weekend note, per-night prices in calendar cells, quote lines and total, booking -> payment amount (Rs 9,360) -> payment upload -> alert_logs (email ok, whatsapp 'Twilio keys not added yet') -> invoice with one line per price group. Alerts tab: 400 toast with no recipients, test alert toasts, log list. Content tab: 17 text fields and 4 photos edited; all show up on Home, /rooms, /tours, /menu, /login and the footer. One minor race bug found on the pricing page.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/settings (seasons)", "issue": "Accepts percent between 0 and 1 (e.g. 0.5) because the check is 0 < pct, but the error message says '% between 1 and 500'. weekend_days also accepts a bool (True counts as 1)."},
+      {"endpoint": "PUT /api/admin/settings (content keys)", "issue": "Content fields (hero_image, about_title, etc.) are not type-checked; any JSON type is stored."},
+      {"endpoint": "notify.fire_payment_alert", "issue": "asyncio.create_task(run()) keeps no reference to the task, so the task can be garbage-collected before it finishes (Python docs warn about this). Keep a module-level set of tasks."},
+      {"endpoint": "GET /api/rooms/{id}/quote", "issue": "Does not filter active rooms, so an inactive room can still be quoted (booking creation does filter)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminPricing", "issue": "Race: the page can be used before GET /settings returns. If the admin toggles days or adds a season quickly, the late response calls setDays/setSeasons and wipes those edits; the admin then saves stale data (reproduced: Fri/Sat toggled right after load were not saved). Add a loading state and render the form only after the data arrives.", "selector": "[data-testid=weekend-day-fri]", "priority": "MEDIUM"},
+      {"component": "Home hero", "issue": "If the admin removes the homepage main photo (hero_image = ''), Home renders <img src=''> with no fallback to the default /images/hero.jpg. Seo og/hero also uses the empty value.", "selector": "Home.jsx hero img", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Weekend & festival prices", "issues": ["The selected weekend-day chip (light green bg #e8f2ed) looks too close to the unselected chip; make the selected state clearer (solid primary bg with white text).", "Season From/To use the browser's native date input, not the shadcn Calendar/Popover."]},
+      {"screen": "Admin > Settings", "issues": ["Header subtitle still says 'Homestay details, payment info, meal times and SEO'; it should mention page content and alerts.", "Single image fields have no 'Replace' option; the admin has to remove the photo before the Add tile appears."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pricing_alerts.py", "/app/backend/tests/test_letro_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "AdminPricing: show a loading state and hide the form until settings load, so late data cannot overwrite the admin's edits",
+    "Home hero: fall back to the default image when hero_image is empty",
+    "Season validation: require percent >= 1 to match the error message; reject bools in weekend_days",
+    "Keep a strong reference to the background alert task in fire_payment_alert",
+    "Optional: AdminSettings save sends the full settings object (including weekend_days/seasons loaded with the page). This can overwrite pricing saved in another tab, and it writes every default value into the DB. Send only the fields the admin changed."
+  ],
+  "critical_code_review_comments": [
+    "night_price/quote_room logic is correct: weekend price only when room.weekend_price > 0 and the night's weekday is in weekend_days (Mon=0, which matches the frontend DAYS index); the highest overlapping season % is applied on top of the weekend or base rate; lines are grouped by (label, rate).",
+    "Bookings store amount, price_lines and pay_amount when created; later pricing changes do not affect existing bookings (verified).",
+    "Payment alert does not block the upload response (it runs as a create_task); email and WhatsApp results are logged to alert_logs.",
+    "The calendar cell price label rounds to 1 decimal in k (3380 shows as 3.4k). This is fine, but the exact price only appears in the quote lines."
+  ],
+  "updated_files": ["/app/backend/tests/test_pricing_alerts.py (new)", "/app/tests/fixtures/test_shot.png (test image for uploads)"],
+  "success_rate": {"backend": "100% (46/46)", "frontend": "95% (all flows pass; 1 minor race bug)"},
+  "seed_data_creation": "None kept. Created and deleted: TEST rooms, test_ guests, their bookings, files, uploaded settings images and alert_logs for our bookings and the TEST0000 test alerts made during this run. The settings doc was reset to {key:'site', upi_id:'[yourname@upi]'}. The pre-existing alert_log (TEST0000 at 13:37:50, created before this run) and booking LF2612066997 were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_letro_api.py tests/test_pricing_alerts.py -n 0 -v. test_pricing_alerts uses a module fixture that resets the settings doc to {key:'site', upi_id:'[yourname@upi]'} at the end and deletes the alert_logs it created. Login testids: login-username-input, login-password-input, login-submit-btn. For a UI guest, call conftest.register_guest() from a helper script and put the token in localStorage 'letro_token'. Single-image settings fields: click field-<name>-remove-0 before field-<name>-upload-input appears. /tmp is cleaned between tool calls, so keep upload fixtures in /app/tests/fixtures."
+}

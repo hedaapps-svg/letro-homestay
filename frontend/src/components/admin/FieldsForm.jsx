@@ -48,9 +48,9 @@ const ImagesField = ({ value = [], onChange, single, name }) => {
           {!single && i === 0 && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1 text-[10px]">Cover</span>}
         </div>
       ))}
-      {(!single || !list.length) && (
+      {(
         <label className="grid h-20 w-24 cursor-pointer place-items-center rounded-md border-2 border-dashed border-border text-xs text-muted-foreground hover:bg-secondary">
-          {busy ? "Uploading..." : <span className="flex flex-col items-center gap-1"><ImagePlus className="h-4 w-4" />Add</span>}
+          {busy ? "Uploading..." : <span className="flex flex-col items-center gap-1"><ImagePlus className="h-4 w-4" />{single && list.length ? "Replace" : "Add"}</span>}
           <input type="file" accept="image/*" multiple={!single} className="sr-only" onChange={pick} data-testid={`${name}-upload-input`} />
         </label>
       )}

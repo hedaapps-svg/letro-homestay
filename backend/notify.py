@@ -194,10 +194,15 @@ async def alert_payment_submitted(b: dict, test: bool = False) -> list[dict]:
     return results
 
 
+_tasks: set = set()
+
+
 def fire_payment_alert(b: dict) -> None:
     async def run():
         try:
             await alert_payment_submitted(b)
         except Exception as e:
             logger.error("Payment alert crashed: %s", e)
-    asyncio.create_task(run())
+    task = asyncio.create_task(run())
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)

@@ -311,7 +311,7 @@ async def update_settings(payload: dict):
         if k in clean and not isinstance(clean[k], list):
             raise HTTPException(status_code=400, detail=f"{k} must be a list")
     if "weekend_days" in clean:
-        if not isinstance(clean["weekend_days"], list) or any(not isinstance(d, int) or not 0 <= d <= 6 for d in clean["weekend_days"]):
+        if not isinstance(clean["weekend_days"], list) or any(isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6 for d in clean["weekend_days"]):
             raise HTTPException(status_code=400, detail="Weekend days must be weekday numbers 0-6")
         clean["weekend_days"] = sorted(set(clean["weekend_days"]))
     if "seasons" in clean:
@@ -322,7 +322,7 @@ async def update_settings(payload: dict):
                 pct = float(s.get("percent") or 0)
             except (KeyError, TypeError, ValueError):
                 raise HTTPException(status_code=400, detail="Each season needs a start date, end date and % increase")
-            if end < start or not 0 < pct <= 500:
+            if end < start or not 1 <= pct <= 500:
                 raise HTTPException(status_code=400, detail=f"Check season '{s.get('name', '')}': end after start, % between 1 and 500")
             seasons.append({"name": str(s.get("name") or "Season")[:60], "start": start, "end": end, "percent": pct})
         clean["seasons"] = sorted(seasons, key=lambda x: x["start"])

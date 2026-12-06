@@ -22,7 +22,7 @@ const SeasonRow = ({ s, i, onChange, onRemove }) => (
 
 export default function AdminPricing() {
   const { refreshSettings } = useApp();
-  const [days, setDays] = useState([]);
+  const [days, setDays] = useState(null);
   const [seasons, setSeasons] = useState([]);
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +49,7 @@ export default function AdminPricing() {
     }
   };
 
+  if (days === null) return null;
   return (
     <div data-testid="admin-pricing-page">
       <PageHeader title="Weekend & festival pricing" sub="Applies to new bookings. Existing bookings keep their price."
@@ -59,7 +60,7 @@ export default function AdminPricing() {
         <div className="mt-4 flex flex-wrap gap-2">
           {DAYS.map((d, i) => (
             <button key={d} type="button" onClick={() => toggle(i)} data-testid={`weekend-day-${d.toLowerCase()}`}
-              className={`rounded-full border px-4 py-1.5 text-sm ${days.includes(i) ? "border-primary bg-[#e8f2ed] text-primary" : "border-border"}`}>{d}</button>
+              className={`rounded-full border px-4 py-1.5 text-sm ${days.includes(i) ? "border-primary bg-primary text-white" : "border-border"}`}>{d}</button>
           ))}
         </div>
       </section>

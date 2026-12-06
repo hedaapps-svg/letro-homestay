@@ -18,7 +18,7 @@ const Hero = ({ s }) => {
   const [co, setCo] = useState(addDays(todayISO(), 3));
   return (
     <section className="relative min-h-[88vh] overflow-hidden" data-testid="hero-section">
-      <img src={imgUrl(s.hero_image)} alt={`${s.name} in the Sangti Valley`} className="absolute inset-0 h-full w-full object-cover" fetchpriority="high" />
+      <img src={imgUrl(s.hero_image || "/images/hero.jpg")} alt={`${s.name} in the Sangti Valley`} className="absolute inset-0 h-full w-full object-cover" fetchpriority="high" />
       <div className="absolute inset-0 bg-[#0e3428]/55" />
       <div className="relative mx-auto flex min-h-[88vh] max-w-7xl flex-col justify-end px-5 pb-16 pt-32 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="max-w-3xl text-white">

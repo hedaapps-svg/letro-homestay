@@ -169,7 +169,7 @@ async def room_availability(room_id: str, start: str, days: int = Query(62, ge=1
 
 @router.get("/rooms/{room_id}/quote")
 async def room_quote(room_id: str, check_in: str, check_out: str):
-    room = await db.rooms.find_one({"id": room_id}, {"_id": 0})
+    room = await db.rooms.find_one({"id": room_id, "active": True}, {"_id": 0})
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
     ci, co = parse_date(check_in), parse_date(check_out)

@@ -99,16 +99,22 @@ const AlertsPanel = () => {
 export default function AdminSettings() {
   const { refreshSettings } = useApp();
   const [v, setV] = useState(null);
+  const [initial, setInitial] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api.get("/settings").then((r) => setV(r.data));
+    api.get("/settings").then((r) => {
+      setV(r.data);
+      setInitial(r.data);
+    });
   }, []);
 
   const save = async () => {
     setBusy(true);
     try {
-      const { data } = await api.put("/admin/settings", v);
+      const changed = Object.fromEntries(Object.entries(v).filter(([k, val]) => JSON.stringify(val) !== JSON.stringify(initial[k])));
+      const { data } = await api.put("/admin/settings", changed);
       setV(data);
+      setInitial(data);
       await refreshSettings();
       toast.success("Settings saved");
     } catch (e) {
@@ -121,7 +127,7 @@ export default function AdminSettings() {
   if (!v) return null;
   return (
     <div data-testid="admin-settings-page">
-      <PageHeader title="Settings" sub="Homestay details, payment info, meal times and SEO." action={<Button onClick={save} disabled={busy} data-testid="save-settings-btn">{busy ? "Saving..." : "Save settings"}</Button>} />
+      <PageHeader title="Settings" sub="Page content and photos, homestay details, payment info, alerts, meal times and SEO." action={<Button onClick={save} disabled={busy} data-testid="save-settings-btn">{busy ? "Saving..." : "Save settings"}</Button>} />
       <Tabs defaultValue="content">
         <TabsList className="flex h-auto flex-wrap justify-start">
           {Object.entries(GROUPS).map(([k, g]) => <TabsTrigger key={k} value={k} data-testid={`settings-tab-${k}`}>{g.label}</TabsTrigger>)}

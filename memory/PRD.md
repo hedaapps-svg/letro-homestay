@@ -31,6 +31,12 @@ User choices: admin username/password (khandunamgye); guests self-register with 
 - Admin: bookings dashboard + stats, rooms CRUD (photos, price, units) + open/close dates, tours CRUD (dates, images), menu CRUD, food orders board, income/profit report with expenses + CSV export, guests list, settings (details, logo, bank/UPI/QR, meal times, SEO), password change
 - Tested: iteration_1 (28/28 backend after fixes, frontend flows pass)
 
+## Implemented (2026-12-06, iteration 2)
+- Payment-proof alerts: email via Emergent-managed Resend (working), WhatsApp via Twilio REST (code ready; TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_WHATSAPP_FROM not yet added by owner, skipped gracefully). Admin Settings → Booking alerts: recipients, on/off, test button, alert log
+- Weekend & festival pricing: per-room weekend price, admin-chosen weekend nights, seasons (date range + % on all rooms, highest % wins); quote endpoint, per-night prices on calendar, price_lines on booking and invoice
+- Every homepage/page section editable (texts + photos) in Admin Settings → Homepage & page content; single photos can be replaced
+- Tested: iteration_2 (46/46 backend, frontend flows pass; pricing-page race fixed after)
+
 ## Backlog
 - P1: Email/WhatsApp notification to host on new payment proof and to guest on confirmation
 - P1: Seasonal/weekend pricing for rooms
