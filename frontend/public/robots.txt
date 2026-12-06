@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /pay/
+Disallow: /invoice/
+Disallow: /order-food
+
+Sitemap: https://letrosangti.com/api/sitemap.xml

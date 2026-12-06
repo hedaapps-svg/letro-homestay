@@ -1,0 +1,169 @@
+import random
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from pydantic import BaseModel, Field
+
+from core import db, new_id, now_iso, parse_date, nights_between, get_current_user, get_settings, save_upload, room_booked_counts
+from routes_public import tour_seats_left
+
+router = APIRouter(prefix="/api")
+
+
+class BookingIn(BaseModel):
+    type: str = Field(pattern="^(room|tour)$")
+    room_id: str | None = None
+    tour_id: str | None = None
+    check_in: str | None = None
+    check_out: str | None = None
+    tour_date: str | None = None
+    guests: int = Field(1, ge=1, le=50)
+    notes: str = Field("", max_length=1000)
+
+
+def booking_no() -> str:
+    return f"LF{date.today().strftime('%y%m%d')}{random.randint(1000, 9999)}"
+
+
+async def own_booking(booking_id: str, user: dict) -> dict:
+    b = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
+    if not b or (user["role"] != "admin" and b["user_id"] != user["id"]):
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return b
+
+
+@router.post("/bookings")
+async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)):
+    base = {"id": new_id(), "booking_no": booking_no(), "user_id": user["id"], "guest_name": user["name"],
+            "guest_email": user["email"], "guest_phone": user["phone"], "guests": body.guests, "notes": body.notes,
+            "status": "pending_payment", "payment": None, "created_at": now_iso(), "type": body.type, "units": 1}
+    today = date.today()
+    if body.type == "room":
+        room = await db.rooms.find_one({"id": body.room_id, "active": True}, {"_id": 0})
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        ci, co = parse_date(body.check_in), parse_date(body.check_out)
+        if ci < today or co <= ci:
+            raise HTTPException(status_code=400, detail="Choose a valid check-in and check-out date")
+        if body.guests > room.get("capacity", 2):
+            raise HTTPException(status_code=400, detail=f"This room fits up to {room.get('capacity', 2)} guests")
+        nights = nights_between(ci, co)
+        blocked = set(room.get("blocked_dates", []))
+        counts = await room_booked_counts(room["id"], nights)
+        unavailable = [d for d in nights if d in blocked or counts.get(d, 0) >= room.get("units", 1)]
+        if unavailable:
+            raise HTTPException(status_code=409, detail=f"Not available on: {', '.join(unavailable)}")
+        base.update({"room_id": room["id"], "item_name": room["name"], "check_in": ci.isoformat(), "check_out": co.isoformat(),
+                     "nights": len(nights), "unit_price": room["price_per_night"], "amount": room["price_per_night"] * len(nights)})
+    else:
+        tour = await db.tours.find_one({"id": body.tour_id, "active": True}, {"_id": 0})
+        if not tour:
+            raise HTTPException(status_code=404, detail="Tour not found")
+        if body.tour_date not in tour.get("dates", []) or body.tour_date < today.isoformat():
+            raise HTTPException(status_code=400, detail="Choose one of the available tour dates")
+        if await tour_seats_left(tour, body.tour_date) < body.guests:
+            raise HTTPException(status_code=409, detail="Not enough seats left on this date")
+        base.update({"tour_id": tour["id"], "item_name": tour["name"], "tour_date": body.tour_date,
+                     "unit_price": tour["price_per_person"], "amount": tour["price_per_person"] * body.guests})
+    await db.bookings.insert_one(base)
+    base.pop("_id", None)
+    return base
+
+
+@router.get("/bookings/mine")
+async def my_bookings(user: dict = Depends(get_current_user)):
+    return await db.bookings.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+
+
+@router.get("/bookings/{booking_id}")
+async def get_booking(booking_id: str, user: dict = Depends(get_current_user)):
+    return await own_booking(booking_id, user)
+
+
+@router.post("/bookings/{booking_id}/cancel")
+async def cancel_booking(booking_id: str, user: dict = Depends(get_current_user)):
+    b = await own_booking(booking_id, user)
+    if b["status"] != "pending_payment":
+        raise HTTPException(status_code=400, detail="Only unpaid bookings can be cancelled online. Please contact us.")
+    await db.bookings.update_one({"id": booking_id}, {"$set": {"status": "cancelled"}})
+    return {"ok": True}
+
+
+@router.post("/bookings/{booking_id}/payment")
+async def submit_payment(booking_id: str, reference: str = Form(..., min_length=4, max_length=60),
+                         method: str = Form("UPI"), screenshot: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    b = await own_booking(booking_id, user)
+    if b["status"] not in ("pending_payment", "rejected"):
+        raise HTTPException(status_code=400, detail="Payment already submitted for this booking")
+    path = await save_upload(screenshot, "private", b["user_id"])
+    payment = {"reference": reference.strip(), "method": method, "screenshot": path, "submitted_at": now_iso()}
+    await db.bookings.update_one({"id": booking_id}, {"$set": {"payment": payment, "status": "payment_submitted", "admin_note": ""}})
+    return {**b, "payment": payment, "status": "payment_submitted"}
+
+
+class FoodItemIn(BaseModel):
+    menu_item_id: str
+    qty: int = Field(ge=1, le=50)
+
+
+class FoodOrderIn(BaseModel):
+    booking_id: str
+    meal_type: str = Field(pattern="^(breakfast|lunch|dinner)$")
+    meal_date: str
+    meal_time: str
+    items: list[FoodItemIn] = Field(min_length=1)
+    notes: str = Field("", max_length=500)
+
+
+@router.post("/food-orders")
+async def create_food_order(body: FoodOrderIn, user: dict = Depends(get_current_user)):
+    b = await own_booking(body.booking_id, user)
+    if b["type"] != "room" or b["status"] not in ("payment_submitted", "confirmed"):
+        raise HTTPException(status_code=400, detail="Food can be ordered for an active room booking only")
+    if not (b["check_in"] <= body.meal_date <= b["check_out"]) or body.meal_date < date.today().isoformat():
+        raise HTTPException(status_code=400, detail="Meal date must be within your stay")
+    settings = await get_settings()
+    if body.meal_time not in settings.get(f"{body.meal_type}_slots", []):
+        raise HTTPException(status_code=400, detail="Choose one of the listed meal times")
+    items, total = [], 0
+    for it in body.items:
+        m = await db.menu_items.find_one({"id": it.menu_item_id, "available": True}, {"_id": 0})
+        if not m:
+            raise HTTPException(status_code=400, detail="A menu item is no longer available")
+        items.append({"menu_item_id": m["id"], "name": m["name"], "price": m["price"], "qty": it.qty})
+        total += m["price"] * it.qty
+    order = {"id": new_id(), "user_id": b["user_id"], "booking_id": b["id"], "booking_no": b["booking_no"], "guest_name": b["guest_name"],
+             "room_name": b["item_name"], "meal_type": body.meal_type, "meal_date": body.meal_date, "meal_time": body.meal_time,
+             "items": items, "total": total, "notes": body.notes, "status": "placed", "created_at": now_iso()}
+    await db.food_orders.insert_one(order)
+    order.pop("_id", None)
+    return order
+
+
+@router.get("/food-orders/mine")
+async def my_food_orders(user: dict = Depends(get_current_user)):
+    return await db.food_orders.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
+
+
+@router.post("/food-orders/{order_id}/cancel")
+async def cancel_food_order(order_id: str, user: dict = Depends(get_current_user)):
+    o = await db.food_orders.find_one({"id": order_id, "user_id": user["id"]}, {"_id": 0})
+    if not o or o["status"] != "placed":
+        raise HTTPException(status_code=400, detail="This order can no longer be cancelled")
+    await db.food_orders.update_one({"id": order_id}, {"$set": {"status": "cancelled"}})
+    return {"ok": True}
+
+
+@router.get("/bookings/{booking_id}/invoice")
+async def invoice(booking_id: str, user: dict = Depends(get_current_user)):
+    b = await own_booking(booking_id, user)
+    s = await get_settings()
+    food = await db.food_orders.find({"booking_id": booking_id, "status": {"$ne": "cancelled"}}, {"_id": 0}).sort("meal_date", 1).to_list(500)
+    food_total = sum(o["total"] for o in food)
+    subtotal = b["amount"] + food_total
+    tax = round(subtotal * float(s.get("tax_percent") or 0) / 100, 2)
+    grand = round(subtotal + tax, 2)
+    paid = grand if b.get("settled") else (b["amount"] if b["status"] in ("confirmed", "checked_out") else 0)
+    return {"booking": b, "food_orders": food, "food_total": food_total, "subtotal": subtotal, "tax": tax,
+            "tax_percent": s.get("tax_percent") or 0, "grand_total": grand, "paid": paid, "balance": round(max(grand - paid, 0), 2),
+            "settings": {k: s[k] for k in ("name", "address", "phone", "email", "gstin", "logo", "invoice_footer", "site_url", "upi_id")}}

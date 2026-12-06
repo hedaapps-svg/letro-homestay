@@ -1,0 +1,204 @@
+{
+  "name": "Letro Farmstay",
+  "description": "Himalayan eco-farmstay and trekking lodge in Sangti Valley, Arunachal Pradesh; travelers booking rooms, treks and meals on mobile, and the host managing inventory, UPI payments and profit reports",
+  "build_now": "Choose the smallest useful set of features from the user's scope that delivers the fastest aha moment through a core workflow: guest room discovery and date booking with UPI payment upload, combined with host booking approval and printable invoice generation.",
+  "tokens": {
+    "colors": {
+      "primary": "#1b4d3e",
+      "on-primary": "#ffffff",
+      "primary-container": "#e8f2ed",
+      "on-primary-container": "#0e3428",
+      "background": "#fbfaf7",
+      "surface": "#ffffff",
+      "surface-container": "#f3eee6",
+      "on-surface": "#1c1d1a",
+      "on-surface-variant": "#5a6058",
+      "outline": "#7d857b",
+      "outline-variant": "#dbe0d7",
+      "error": "#b3261e",
+      "on-error": "#ffffff",
+      "error-container": "#f9dedc",
+      "on-error-container": "#410e0b",
+      "success-container": "#d4edd9",
+      "on-success-container": "#144622",
+      "warning-container": "#fef0cd",
+      "on-warning-container": "#5e4200",
+      "info-container": "#d7ecfb",
+      "on-info-container": "#093e68",
+      "chart-1": "#1b4d3e",
+      "chart-2": "#c06c3a",
+      "chart-3": "#457b9d",
+      "chart-4": "#6b705c"
+    },
+    "typography": {
+      "headline-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "24px",
+        "fontWeight": 600,
+        "lineHeight": 1.25
+      },
+      "headline-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "18px",
+        "fontWeight": 600,
+        "lineHeight": 1.35
+      },
+      "body-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "14px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      },
+      "label-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "14px",
+        "fontWeight": 500,
+        "lineHeight": 1.4
+      },
+      "label-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "12px",
+        "fontWeight": 500,
+        "lineHeight": 1.4
+      },
+      "number-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "28px",
+        "fontWeight": 600,
+        "lineHeight": 1.2,
+        "fontFeature": "tnum"
+      },
+      "body-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "lineHeight": 1.6
+      },
+      "display-lg": {
+        "fontFamily": "Newsreader",
+        "fontSize": "40px",
+        "fontWeight": 600,
+        "lineHeight": 1.15
+      }
+    },
+    "rounded": {
+      "sm": "4px",
+      "md": "8px",
+      "lg": "12px",
+      "full": "9999px"
+    },
+    "spacing": {
+      "base": "4px",
+      "sm": "8px",
+      "md": "16px",
+      "lg": "24px",
+      "xl": "32px",
+      "control": "36px",
+      "row": "44px",
+      "content-max": "1280px"
+    },
+    "components": {
+      "button-primary": {
+        "backgroundColor": "{colors.primary}",
+        "textColor": "{colors.on-primary}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "button-secondary": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "input": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "nav-item-active": {
+        "backgroundColor": "{colors.primary-container}",
+        "textColor": "{colors.on-primary-container}",
+        "rounded": "{rounded.md}"
+      },
+      "table-header": {
+        "backgroundColor": "{colors.surface-container}",
+        "textColor": "{colors.on-surface-variant}",
+        "height": "40px"
+      },
+      "table-row": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "height": "{spacing.row}"
+      },
+      "badge-status": {
+        "backgroundColor": "{colors.success-container}",
+        "textColor": "{colors.on-success-container}",
+        "rounded": "{rounded.full}"
+      }
+    }
+  },
+  "guidelines": {
+    "overview": [
+      "Category: hospitality and outdoor leisure; sub-category: Himalayan valley farmstay, guided trekking and organic farm dining.",
+      "Users and usage: city travelers and trekkers booking on mobile phones before arriving in Sangti Valley; homestay host (Khandu Namgye) operating from mobile or laptop to review booking screenshots, block dates, log dining orders and track net profit.",
+      "What suits it: mobile-first booking flow with large touch targets (44px min), fast UPI QR copy & screenshot upload, sticky bottom book bar, calm mountain tones, clear ₹ INR currency display and DD/MM/YYYY dates.",
+      "Concept: Sangti Valley Pine & River Stone – organic cedar needle green, warm unbleached paper surface, stamped verification badges for guest payment receipts. Brand moment: serene valley hero with direct booking badge and host Namgye welcome mark.",
+      "User choices: domain letrosangti.com, admin username 'khandunamgye', guest captcha on register, manual payment approval via bank details + UPI QR screenshot, rooms, tours/treks, farm menu tied to stay dates, income/profit reports, full backend SEO/details management.",
+      "This design is deliberate: its fonts, colours, flat surfaces, spacing and calm motion take precedence over generic visual defaults."
+    ],
+    "colors": [
+      "Primary is Sangti Pine Green (#1B4D3E, green 800) inspired by the pine forests along Sangti River, paired with warm slate-sand neutrals (#FBFBF7, #F3EEE6) and warm clay accent (#C06C3A).",
+      "The primary marks the main action, the selected item, links and focus; everything else stays neutral.",
+      "Statuses: Confirmed/Approved to success (green), Pending Verification to warning (amber), Cancelled/Rejected to error (red), Checked-in to info (blue), Draft/Hold to neutral (grey). Each shows its word in a pill of its container colour with on-container text, or beside a dot, the same colour everywhere."
+    ],
+    "typography": [
+      "Plus Jakarta Sans from Google Fonts at 400, 500 and 600 for all work screens: clean geometric humanist cut with legible numerals for Indian Rupee pricing and dates. Newsreader from Google Fonts at 600 for the homestay wordmark and editorial section titles.",
+      "Labels 12px in on-surface-variant, the smallest size used. Amounts, counts, times and prices in tabular figures, upright and right-aligned in tables; IDs and codes left-aligned. Sentence case."
+    ],
+    "layout": [
+      "Navigation: public top bar with quick jump (Rooms, Treks, Farm Food, Location, My Bookings, Host Sign In) plus mobile hamburger menu; admin dashboard with persistent left sidebar on desktop and bottom tab bar on mobile.",
+      "Content up to 1280px with 24px gutters; each page header has its title on the left and its main button on the right; 4px spacing grid, 44px table rows, 16px card padding.",
+      "Breakpoints: desktop from 1024px; tablet 768 to 1023px; phone below 768px with sticky bottom CTA bar on customer room/trek pages, tables as stacked cards (guest name, ₹ amount, dates, payment status), 44px touch targets and no sideways scroll."
+    ],
+    "elevation_and_depth": [
+      "Flat: cards and tables have a 1px outline-variant border; one soft shadow only for menus, popovers and dialogs."
+    ],
+    "shapes": [
+      "8px corners on buttons, inputs and cards; 12px on dialogs; fully round for pills and avatars."
+    ],
+    "components": [
+      "States: hover tints the surface, focus shows a 2px primary ring, disabled is dimmed, and a working button shows a spinner.",
+      "Names (people, clients, products, records) show in full and wrap to two lines; IDs, codes, dates, phone numbers and amounts stay on one line in a column wide enough for them.",
+      "Tables: numbers and their header share one right edge; the header row spans the table and stays visible while scrolling; 1px row dividers; most urgent first.",
+      "Status pills fit their word on one line rather than a fixed width.",
+      "Inputs have a visible label above; search fields leave room for their icon; errors sit under the field and keep what was typed.",
+      "Filter bars hold search and up to two controls in one row; other filters sit in a Filters panel with removable chips.",
+      "Key numbers: one bordered row, label above the value, no icon circles or sparklines.",
+      "Charts: bars from zero, one series in the primary, up to six labels, none overlapping.",
+      "Icons from one line-icon set; on work screens, images only from the user, otherwise initials. Motion: 150ms colour and opacity changes on hover and focus; nothing moves on its own.",
+      "Signature: 1) UPI Payment Modal with live QR code generator, copyable UPI ID / IFSC / Acc No, and drag-and-drop receipt screenshot uploader; 2) Printable Sangti Homestay Folio/Invoice with official header, room charges, lunch/dinner dockets and verified host stamp; 3) Date Range Availability Grid showing real-time booked, blocked and available nights."
+    ],
+    "dos_and_donts": [
+      "Do: one primary button per screen; empty states that say what belongs there, with a first action and the concept's small motif; Reset filters when nothing matches; 0 for zero, a dash for unknown; a screen-reader label on icon-only buttons.",
+      "Don't: cream or beige pages, gradients, glass or blur, small uppercase labels above headings, 01/02/03 section numbers, monospace labels, coloured card-edge stripes, cards inside cards, italic or serif numbers, emoji icons."
+    ]
+  },
+  "screens": [
+    "In build order; screen 1 is what the main user sees after signing in.",
+    "1. `/admin/bookings` Booking Dispatch & Approvals: host Khandu Namgye; answers \"Which guest payments need approval and who is checking in today?\"; summary stat strip (Pending Payments, Today's Check-ins, Active Rooms, Month Gross), urgent pending approvals queue with payment proof modal preview, search & date filter; main action \"Approve Booking\".",
+    "2. `/admin/rooms` Room & Calendar Inventory: host; answers \"Which rooms are booked and what rates are set?\"; list of rooms with nightly rate, seasonal pricing, photo manager, interactive 30-day block/unblock date calendar; main action \"Add New Cottage\".",
+    "3. `/admin/tours` Trekking & Experiences: host; answers \"What guided tours and treks are scheduled and available?\"; trek cards with difficulty, group price, dates and itinerary builder; main action \"Create Tour Package\".",
+    "4. `/admin/food-orders` Farm Dining & Room Service: host / kitchen; answers \"What lunch and dinner meals need preparation for in-house guests?\"; order board grouped by meal slot (Lunch / Dinner / Breakfast) linked to room number and guest bill; main action \"Log Meal Order\".",
+    "5. `/admin/reports` Income & Profit Financials: host; answers \"What is the net profit after farm, staff and kitchen expenses?\"; monthly revenue bar chart, room vs dining vs tour breakdown, logged expenses list, net margin tally; main action \"Export P&L Report\".",
+    "6. `/admin/settings` Homestay Profile, Bank & SEO: host; answers \"Are my UPI QR, bank account details, SEO tags and farmstay contact up to date?\"; editable homestay name, address, Google Maps link, UPI ID, Bank IFSC/Account, logo uploader and SEO meta; main action \"Save Settings\"."
+  ],
+  "first_run": [
+    "Demo data: 4 authentic room types (Sangti Riverview Pine Cabin ₹3,500/night, Valley Apple Orchard Suite ₹4,200/night, Traditional Monpa Attic ₹2,800/night, Backpacker Stone Dorm Bed ₹1,200/night); 3 tour packages (Black-Necked Crane Valley Trek ₹1,800/person, Dirang Dzong Heritage Walk ₹1,200/person, Gorichen High Pass Expedition ₹4,500/person); 6 authentic farm menu items (Organic Red Rice & Thukpa Thali ₹280, Sangti River Trout Fry ₹450, Butter Tea with Tsampa ₹90); 5 demo bookings with realistic Indian names (Tenzing Norbu, Ananya Sharma, Rohit Verma) and upload payment slips; ₹1,48,500 monthly revenue with itemized ₹52,000 farm operational expenses.",
+    "The sign-in page shows the brand moment and the form, without sample credentials."
+  ],
+  "customer_pages": [
+    "Travelers explore rooms, check dates, book guided Himalayan treks, pre-order farm meals, and complete booking via personal UPI / bank transfer with payment receipt upload. The first screen shows the Sangti Valley photo showcase, real room rates in ₹ INR, live availability check, and instant 'Book Your Stay' call to action.",
+    "Trust from checkable facts: exact Sangti Valley Dirang address, Google Maps direct route embed, WhatsApp/Call support button (+91 94360 XXXXX), authentic verified host Khandu Namgye note, and clear step-by-step UPI payment verification guidance."
+  ]
+}

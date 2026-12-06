@@ -1,34 +1,21 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+body {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
+.font-display {
+    font-family: "Newsreader", Georgia, serif;
+}
+
+::selection {
+    background: #e8f2ed;
+    color: #0e3428;
+}
+
+@media print {
+    body {
+        background: #fff;
     }
-}
-
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
-}
-
-.App-link {
-    color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
+    @page {
+        margin: 12mm;
     }
 }
