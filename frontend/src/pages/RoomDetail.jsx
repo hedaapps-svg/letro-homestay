@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { Seo } from "@/components/site/Seo";
 import { Gallery } from "@/components/site/Cards";
 import { AvailabilityCalendar } from "@/components/site/AvailabilityCalendar";
+import { TermsAgree } from "@/pages/Terms";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ const BookingBox = ({ room }) => {
   const [guests, setGuests] = useState(1);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [quote, setQuote] = useState(null);
   const nights = range.checkIn && range.checkOut ? nightsBetween(range.checkIn, range.checkOut) : 0;
 
@@ -35,7 +37,7 @@ const BookingBox = ({ room }) => {
     if (!user) return navigate(`/login?next=/rooms/${room.slug}`);
     setBusy(true);
     try {
-      const { data } = await api.post("/bookings", { type: "room", room_id: room.id, check_in: range.checkIn, check_out: range.checkOut, guests, notes });
+      const { data } = await api.post("/bookings", { type: "room", room_id: room.id, check_in: range.checkIn, check_out: range.checkOut, guests, notes, accept_terms: agree });
       toast.success("Booking created. Complete the payment to confirm.");
       navigate(`/pay/${data.id}`);
     } catch (e) {
@@ -70,7 +72,8 @@ const BookingBox = ({ room }) => {
           <span className="text-sm text-muted-foreground">{nights ? `${nights} night${nights > 1 ? "s" : ""}` : "Select dates on the calendar"}</span>
           <span className="text-xl font-semibold tabular-nums" data-testid="room-total">{inr(quote ? quote.total : 0)}</span>
         </div>
-        <Button className="h-11 w-full" disabled={!nights || busy} onClick={book} data-testid="room-book-btn">
+        <TermsAgree checked={agree} onChange={setAgree} />
+        <Button className="h-11 w-full" disabled={!nights || busy || (user && !agree)} onClick={book} data-testid="room-book-btn">
           {busy ? "Booking..." : user ? "Book & pay" : "Sign in to book"}
         </Button>
       </div>

@@ -61,7 +61,7 @@ const BookingDialog = ({ b, onClose, onSaved }) => {
           {b.status === "payment_submitted" && <Button variant="outline" disabled={busy} onClick={() => act("rejected")} data-testid="reject-booking-btn">Reject payment</Button>}
           {b.status === "confirmed" && <Button variant="outline" disabled={busy} onClick={() => act("checked_out", true)} data-testid="checkout-booking-btn">Check out & mark bill paid</Button>}
           {!["cancelled", "checked_out"].includes(b.status) && <Button variant="ghost" disabled={busy} onClick={() => act("cancelled")} data-testid="cancel-booking-admin-btn">Cancel booking</Button>}
-          <Button variant="ghost" asChild data-testid="booking-invoice-link"><Link to={`/invoice/${b.id}`} target="_blank">Invoice</Link></Button>
+          <Button variant="ghost" asChild data-testid="booking-invoice-link"><Link to={`/admin/invoices/${b.id}`}>Invoice</Link></Button>
         </div>
       </DialogContent>
     </Dialog>

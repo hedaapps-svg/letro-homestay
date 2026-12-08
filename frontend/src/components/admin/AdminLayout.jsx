@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ClipboardCheck, BedDouble, Mountain, UtensilsCrossed, ChefHat, BarChart3, Settings, Users, ExternalLink, LogOut, Menu, Tags, CalendarRange } from "lucide-react";
+import { ClipboardCheck, BedDouble, Mountain, UtensilsCrossed, ChefHat, BarChart3, Settings, Users, ExternalLink, LogOut, Menu, Tags, CalendarRange, FileText } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Brand } from "@/components/site/Navbar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/admin/tours", label: "Treks & tours", icon: Mountain },
   { to: "/admin/menu", label: "Food menu", icon: UtensilsCrossed },
   { to: "/admin/food-orders", label: "Food orders", icon: ChefHat },
+  { to: "/admin/invoices", label: "Invoices", icon: FileText },
   { to: "/admin/reports", label: "Income & profit", icon: BarChart3 },
   { to: "/admin/guests", label: "Guests", icon: Users },
   { to: "/admin/settings", label: "Settings", icon: Settings },

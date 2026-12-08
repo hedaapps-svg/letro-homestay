@@ -246,7 +246,7 @@ async def download_backup(name: str, auth: str | None = Query(None)):
 async def sitemap():
     s = await get_settings()
     base = s["site_url"].rstrip("/")
-    urls = ["/", "/rooms", "/tours", "/menu"]
+    urls = ["/", "/rooms", "/tours", "/menu", "/terms"]
     urls += [f"/rooms/{r['slug']}" async for r in db.rooms.find({"active": True}, {"_id": 0, "slug": 1})]
     urls += [f"/tours/{t['slug']}" async for t in db.tours.find({"active": True}, {"_id": 0, "slug": 1})]
     today = date.today().isoformat()

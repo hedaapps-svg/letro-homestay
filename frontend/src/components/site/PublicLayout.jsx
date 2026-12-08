@@ -26,6 +26,7 @@ const Footer = () => {
           <Link to="/account" className="hover:underline">My bookings</Link>
           <Link to="/login" className="hover:underline">Sign in</Link>
           <Link to="/register" className="hover:underline">Create account</Link>
+          <Link to="/terms" className="hover:underline" data-testid="footer-terms-link">Terms & house rules</Link>
         </div>
       </div>
       <div className="border-t border-white/15 py-5 text-center text-xs text-white/60">© {new Date().getFullYear()} {s.name}. All rights reserved.</div>

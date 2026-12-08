@@ -208,6 +208,8 @@ DEFAULT_SETTINGS = {
     "menu_intro": "Staying with us? Pre-order a meal for your chosen time. It is added to your room bill.",
     "auth_image": "/images/hero.jpg",
     "footer_text": "",
+    "booking_terms": "[Sample - edit in Admin > Settings > Terms & rules]\n- Full payment is needed to confirm the booking.\n- Bookings are confirmed after we verify your payment screenshot.\n- Cancellation and refund policy: [write your policy here].\n- Valid photo ID is required at check-in for every guest.",
+    "house_rules": "[Sample - edit in Admin > Settings > Terms & rules]\n- Check-in from 12:00, check-out by 10:00.\n- Please respect quiet hours after 22:00.\n- No smoking inside the rooms.\n- Please take care of the farm, animals and plants.",
 }
 
 

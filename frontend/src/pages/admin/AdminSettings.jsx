@@ -39,6 +39,10 @@ const GROUPS = {
     { name: "bank_ifsc", label: "IFSC" }, { name: "bank_name", label: "Bank name" }, { name: "bank_branch", label: "Branch" },
     { name: "payment_note", label: "Payment instructions shown to guests", type: "textarea" },
   ] },
+  terms: { label: "Terms & rules", fields: [
+    { name: "booking_terms", label: "Booking terms & conditions (cancellation, refund, ID, payment)", type: "textarea", rows: 8 },
+    { name: "house_rules", label: "House rules", type: "textarea", rows: 8 },
+  ] },
   meals: { label: "Meal times", fields: [
     { name: "breakfast_slots", label: "Breakfast times (comma separated, 24h)", type: "csv", full: true },
     { name: "lunch_slots", label: "Lunch times", type: "csv", full: true }, { name: "dinner_slots", label: "Dinner times", type: "csv", full: true },

@@ -13,7 +13,8 @@ const Chip = ({ on, onClick, children, testId }) => (
   <button type="button" onClick={onClick} data-testid={testId} className={`rounded-full border px-3 py-1 text-sm ${on ? "border-primary bg-primary text-white" : "border-border"}`}>{children}</button>
 );
 
-export const BulkDialog = ({ rooms, onClose, onDone }) => {
+export const BulkDialog = ({ rooms, onClose, onDone, mode = "all" }) => {
+  const blockOnly = mode === "block";
   const [ids, setIds] = useState(rooms.map((r) => r.id));
   const [start, setStart] = useState(todayISO());
   const [end, setEnd] = useState(addDays(todayISO(), 30));
@@ -21,7 +22,7 @@ export const BulkDialog = ({ rooms, onClose, onDone }) => {
   const [inventory, setInventory] = useState("");
   const [rate, setRate] = useState("");
   const [resetRate, setResetRate] = useState(false);
-  const [status, setStatus] = useState("same");
+  const [status, setStatus] = useState(blockOnly ? "close" : "same");
   const [busy, setBusy] = useState(false);
 
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -46,7 +47,7 @@ export const BulkDialog = ({ rooms, onClose, onDone }) => {
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto" data-testid="inv-bulk-dialog">
-        <DialogHeader><DialogTitle>Bulk update rates & inventory</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{blockOnly ? "Block or unblock rooms on dates" : "Bulk update rates & inventory"}</DialogTitle></DialogHeader>
         <div className="space-y-5">
           <div className="space-y-2">
             <Label>Rooms</Label>
@@ -65,14 +66,16 @@ export const BulkDialog = ({ rooms, onClose, onDone }) => {
           <div className="space-y-2">
             <Label>Open / close</Label>
             <div className="flex flex-wrap gap-1.5">
-              {[["same", "No change"], ["open", "Open"], ["close", "Close (block)"]].map(([v, l]) => <Chip key={v} on={status === v} onClick={() => setStatus(v)} testId={`bulk-status-${v}`}>{l}</Chip>)}
+              {(blockOnly ? [["close", "Block (close)"], ["open", "Unblock (open)"]] : [["same", "No change"], ["open", "Open"], ["close", "Close (block)"]]).map(([v, l]) => <Chip key={v} on={status === v} onClick={() => setStatus(v)} testId={`bulk-status-${v}`}>{l}</Chip>)}
             </div>
           </div>
+          {!blockOnly && <>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1"><Label>Inventory (rooms to sell)</Label><Input type="number" min="0" placeholder="No change" value={inventory} onChange={(e) => setInventory(e.target.value)} data-testid="bulk-inventory-input" /></div>
             <div className="space-y-1"><Label>Rate per night (₹)</Label><Input type="number" min="0" placeholder="No change" value={rate} disabled={resetRate} onChange={(e) => setRate(e.target.value)} data-testid="bulk-rate-input" /></div>
           </div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={resetRate} onCheckedChange={(v) => setResetRate(!!v)} data-testid="bulk-reset-rate" />Go back to standard price (weekend & festival rules)</label>
+          </>}
         </div>
         <DialogFooter><Button onClick={submit} disabled={busy || !ids.length || !start || !end} data-testid="bulk-apply-btn">{busy ? "Updating..." : "Apply"}</Button></DialogFooter>
       </DialogContent>

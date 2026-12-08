@@ -6,6 +6,7 @@ import { api, inr, fmtDate, errMsg } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { Seo } from "@/components/site/Seo";
 import { Gallery } from "@/components/site/Cards";
+import { TermsAgree } from "@/pages/Terms";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -17,12 +18,13 @@ const TourBooking = ({ tour }) => {
   const [date, setDate] = useState(dates.find(([, s]) => s > 0)?.[0] || "");
   const [guests, setGuests] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
 
   const book = async () => {
     if (!user) return navigate(`/login?next=/tours/${tour.slug}`);
     setBusy(true);
     try {
-      const { data } = await api.post("/bookings", { type: "tour", tour_id: tour.id, tour_date: date, guests });
+      const { data } = await api.post("/bookings", { type: "tour", tour_id: tour.id, tour_date: date, guests, accept_terms: agree });
       toast.success("Booking created. Complete the payment to confirm.");
       navigate(`/pay/${data.id}`);
     } catch (e) {
@@ -53,7 +55,8 @@ const TourBooking = ({ tour }) => {
         <span className="text-sm text-muted-foreground">{inr(tour.price_per_person)} × {guests}</span>
         <span className="text-xl font-semibold tabular-nums" data-testid="tour-total">{inr(tour.price_per_person * guests)}</span>
       </div>
-      <Button className="h-11 w-full" disabled={!date || guests < 1 || busy} onClick={book} data-testid="tour-book-btn">{busy ? "Booking..." : user ? "Book & pay" : "Sign in to book"}</Button>
+      <TermsAgree checked={agree} onChange={setAgree} />
+      <Button className="h-11 w-full" disabled={!date || guests < 1 || busy || (user && !agree)} onClick={book} data-testid="tour-book-btn">{busy ? "Booking..." : user ? "Book & pay" : "Sign in to book"}</Button>
     </div>
   );
 };

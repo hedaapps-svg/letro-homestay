@@ -20,6 +20,7 @@ class BookingIn(BaseModel):
     tour_date: str | None = None
     guests: int = Field(1, ge=1, le=50)
     notes: str = Field("", max_length=1000)
+    accept_terms: bool = False
 
 
 def booking_no() -> str:
@@ -35,7 +36,9 @@ async def own_booking(booking_id: str, user: dict) -> dict:
 
 @router.post("/bookings")
 async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)):
-    base = {"id": new_id(), "booking_no": booking_no(), "user_id": user["id"], "guest_name": user["name"],
+    if not body.accept_terms:
+        raise HTTPException(status_code=400, detail="Please read and accept the booking terms and house rules")
+    base = {"id": new_id(), "booking_no": booking_no(), "user_id": user["id"], "guest_name": user["name"], "terms_accepted_at": now_iso(),
             "guest_email": user["email"], "guest_phone": user["phone"], "guests": body.guests, "notes": body.notes,
             "status": "pending_payment", "payment": None, "created_at": now_iso(), "type": body.type, "units": 1}
     today = date.today()
@@ -177,13 +180,24 @@ async def cancel_food_order(order_id: str, user: dict = Depends(get_current_user
 async def invoice(booking_id: str, user: dict = Depends(get_current_user)):
     b = await own_booking(booking_id, user)
     s = await get_settings()
+    ed = b.get("invoice_edit") or {}
     food = await db.food_orders.find({"booking_id": booking_id, "status": {"$ne": "cancelled"}}, {"_id": 0}).sort("meal_date", 1).to_list(500)
     food_total = sum(o["total"] for o in food)
-    subtotal = b["amount"] + food_total
-    tax_pct = b.get("tax_percent", float(s.get("tax_percent") or 0))
+    extras = ed.get("extra_items") or []
+    extras_total = round(sum(x["qty"] * x["rate"] for x in extras), 2)
+    discount = float(ed.get("discount") or 0)
+    subtotal = round(max(b["amount"] + food_total + extras_total - discount, 0), 2)
+    tax_pct = ed["tax_percent"] if ed.get("tax_percent") is not None else b.get("tax_percent", float(s.get("tax_percent") or 0))
     tax = round(subtotal * tax_pct / 100, 2)
     grand = round(subtotal + tax, 2)
-    paid = grand if b.get("settled") else (b.get("pay_amount", b["amount"]) if b["status"] in ("confirmed", "checked_out") else 0)
-    return {"booking": b, "food_orders": food, "food_total": food_total, "subtotal": subtotal, "tax": tax,
-            "tax_percent": tax_pct, "grand_total": grand, "paid": paid, "balance": round(max(grand - paid, 0), 2),
+    if ed.get("paid") is not None:
+        paid = float(ed["paid"])
+    else:
+        paid = grand if b.get("settled") else (b.get("pay_amount", b["amount"]) if b["status"] in ("confirmed", "checked_out") else 0)
+    bill_to = {"name": ed.get("bill_to_name") or b["guest_name"], "phone": ed.get("bill_to_phone") or b.get("guest_phone", ""),
+               "email": ed.get("bill_to_email") or b.get("guest_email", ""), "address": ed.get("bill_to_address", ""), "gstin": ed.get("bill_to_gstin", "")}
+    return {"booking": b, "food_orders": food, "food_total": food_total, "extra_items": extras, "extras_total": extras_total,
+            "discount": discount, "subtotal": subtotal, "tax": tax, "tax_percent": tax_pct, "grand_total": grand, "paid": paid,
+            "balance": round(max(grand - paid, 0), 2), "invoice_no": ed.get("invoice_no") or b["booking_no"],
+            "invoice_date": ed.get("invoice_date") or b["created_at"][:10], "bill_to": bill_to, "notes": ed.get("notes", ""), "edit": ed,
             "settings": {k: s[k] for k in ("name", "address", "phone", "email", "gstin", "logo", "invoice_footer", "site_url", "upi_id")}}

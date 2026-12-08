@@ -22,6 +22,8 @@ import AdminReports from "@/pages/admin/AdminReports";
 import AdminSettings, { AdminGuests } from "@/pages/admin/AdminSettings";
 import AdminPricing from "@/pages/admin/AdminPricing";
 import AdminInventory from "@/pages/admin/AdminInventory";
+import AdminInvoices from "@/pages/admin/AdminInvoices";
+import TermsPage from "@/pages/Terms";
 
 const RequireAuth = ({ children, admin }) => {
   const { user, authLoading } = useApp();
@@ -47,6 +49,7 @@ function App() {
               <Route path="tours" element={<ToursPage />} />
               <Route path="tours/:slug" element={<TourDetail />} />
               <Route path="menu" element={<MenuPage />} />
+              <Route path="terms" element={<TermsPage />} />
               <Route path="login" element={<Login />} />
               <Route path="register" element={<Register />} />
               <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
@@ -60,6 +63,8 @@ function App() {
               <Route path="rooms" element={<AdminRooms />} />
               <Route path="pricing" element={<AdminPricing />} />
               <Route path="inventory" element={<AdminInventory />} />
+              <Route path="invoices" element={<AdminInvoices />} />
+              <Route path="invoices/:id" element={<Invoice />} />
               <Route path="tours" element={<AdminTours />} />
               <Route path="menu" element={<AdminMenu />} />
               <Route path="food-orders" element={<AdminFoodOrders />} />

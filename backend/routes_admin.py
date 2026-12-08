@@ -223,6 +223,45 @@ async def set_booking_status(booking_id: str, body: StatusIn):
     return await db.bookings.find_one({"id": booking_id}, {"_id": 0})
 
 
+class InvoiceItemIn(BaseModel):
+    description: str = Field(min_length=1, max_length=200)
+    qty: float = Field(gt=0, le=1000)
+    rate: float = Field(ge=0)
+
+
+class InvoiceEditIn(BaseModel):
+    invoice_no: str = Field("", max_length=40)
+    invoice_date: str = ""
+    bill_to_name: str = Field("", max_length=120)
+    bill_to_phone: str = Field("", max_length=30)
+    bill_to_email: str = Field("", max_length=120)
+    bill_to_address: str = Field("", max_length=300)
+    bill_to_gstin: str = Field("", max_length=20)
+    extra_items: list[InvoiceItemIn] = []
+    discount: float = Field(0, ge=0)
+    tax_percent: float | None = Field(None, ge=0, le=100)
+    paid: float | None = Field(None, ge=0)
+    notes: str = Field("", max_length=1000)
+
+
+@router.put("/bookings/{booking_id}/invoice")
+async def edit_invoice(booking_id: str, body: InvoiceEditIn):
+    data = body.model_dump()
+    if data["invoice_date"]:
+        data["invoice_date"] = parse_date(data["invoice_date"]).isoformat()
+    data["updated_at"] = now_iso()
+    res = await db.bookings.update_one({"id": booking_id}, {"$set": {"invoice_edit": data}})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return {"ok": True}
+
+
+@router.delete("/bookings/{booking_id}/invoice")
+async def reset_invoice(booking_id: str):
+    await db.bookings.update_one({"id": booking_id}, {"$unset": {"invoice_edit": ""}})
+    return {"ok": True}
+
+
 @router.get("/stats")
 async def stats():
     today = date.today().isoformat()
