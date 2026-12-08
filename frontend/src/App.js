@@ -21,6 +21,7 @@ import AdminFoodOrders from "@/pages/admin/AdminFoodOrders";
 import AdminReports from "@/pages/admin/AdminReports";
 import AdminSettings, { AdminGuests } from "@/pages/admin/AdminSettings";
 import AdminPricing from "@/pages/admin/AdminPricing";
+import AdminInventory from "@/pages/admin/AdminInventory";
 
 const RequireAuth = ({ children, admin }) => {
   const { user, authLoading } = useApp();
@@ -58,6 +59,7 @@ function App() {
               <Route index element={<AdminBookings />} />
               <Route path="rooms" element={<AdminRooms />} />
               <Route path="pricing" element={<AdminPricing />} />
+              <Route path="inventory" element={<AdminInventory />} />
               <Route path="tours" element={<AdminTours />} />
               <Route path="menu" element={<AdminMenu />} />
               <Route path="food-orders" element={<AdminFoodOrders />} />

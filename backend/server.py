@@ -20,6 +20,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "users": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("username", ASCENDING)], name="username", unique=True),
               IndexModel([("email", ASCENDING)], name="email")],
     "rooms": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("slug", ASCENDING)], name="slug")],
+    "room_inventory": [IndexModel([("room_id", ASCENDING), ("date", ASCENDING)], name="room_date", unique=True)],
     "tours": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("slug", ASCENDING)], name="slug")],
     "menu_items": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "bookings": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("user_id", ASCENDING)], name="user_id"),

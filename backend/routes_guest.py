@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field
 
-from core import db, new_id, now_iso, parse_date, nights_between, get_current_user, get_settings, save_upload, room_booked_counts, quote_room
+from core import db, new_id, now_iso, parse_date, nights_between, get_current_user, get_settings, save_upload, quote_room, room_calendar, unavailable_nights
 from notify import fire_payment_alert
 from routes_public import tour_seats_left
 
@@ -49,12 +49,11 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
         if body.guests > room.get("capacity", 2):
             raise HTTPException(status_code=400, detail=f"This room fits up to {room.get('capacity', 2)} guests")
         nights = nights_between(ci, co)
-        blocked = set(room.get("blocked_dates", []))
-        counts = await room_booked_counts(room["id"], nights)
-        unavailable = [d for d in nights if d in blocked or counts.get(d, 0) >= room.get("units", 1)]
+        cal = await room_calendar(room, nights)
+        unavailable = unavailable_nights(cal)
         if unavailable:
             raise HTTPException(status_code=409, detail=f"Not available on: {', '.join(unavailable)}")
-        q = quote_room(room, nights, await get_settings())
+        q = quote_room(room, nights, await get_settings(), cal)
         base.update({"room_id": room["id"], "item_name": room["name"], "check_in": ci.isoformat(), "check_out": co.isoformat(),
                      "nights": len(nights), "unit_price": room["price_per_night"], "amount": q["total"], "price_lines": q["lines"]})
     else:
@@ -98,9 +97,7 @@ async def check_still_available(b: dict) -> None:
     if b["type"] == "room":
         room = await db.rooms.find_one({"id": b["room_id"]}, {"_id": 0}) or {}
         nights = nights_between(parse_date(b["check_in"]), parse_date(b["check_out"]))
-        counts = await room_booked_counts(b["room_id"], nights, exclude_id=b["id"])
-        blocked = set(room.get("blocked_dates", []))
-        if any(d in blocked or counts.get(d, 0) >= room.get("units", 1) for d in nights):
+        if unavailable_nights(await room_calendar(room or {"id": b["room_id"], "units": 0}, nights, exclude_id=b["id"])):
             raise HTTPException(status_code=409, detail="Sorry, these dates were taken meanwhile. Please make a new booking.")
     else:
         tour = await db.tours.find_one({"id": b["tour_id"]}, {"_id": 0}) or {"id": b["tour_id"], "max_group": 0}

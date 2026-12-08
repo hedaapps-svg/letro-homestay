@@ -216,7 +216,9 @@ async def get_settings() -> dict:
     return {**DEFAULT_SETTINGS, **{k: v for k, v in doc.items() if k != "key"}}
 
 
-def night_price(room: dict, d: str, settings: dict) -> tuple[float, str]:
+def night_price(room: dict, d: str, settings: dict, override: float | None = None) -> tuple[float, str]:
+    if override is not None:
+        return round(float(override), 2), "Room charges"
     base, label = room["price_per_night"], "Room charges"
     if room.get("weekend_price") and date.fromisoformat(d).weekday() in settings.get("weekend_days", []):
         base, label = room["weekend_price"], "Weekend nights"
@@ -229,11 +231,11 @@ def night_price(room: dict, d: str, settings: dict) -> tuple[float, str]:
     return round(base * (1 + pct / 100), 2), label
 
 
-def quote_room(room: dict, nights: list[str], settings: dict) -> dict:
+def quote_room(room: dict, nights: list[str], settings: dict, cal: dict | None = None) -> dict:
     lines: dict[tuple, dict] = {}
     total = 0.0
     for d in nights:
-        price, label = night_price(room, d, settings)
+        price, label = night_price(room, d, settings, (cal or {}).get(d, {}).get("rate"))
         total += price
         line = lines.setdefault((label, price), {"label": label, "rate": price, "nights": 0})
         line["nights"] += 1
@@ -260,3 +262,24 @@ async def room_booked_counts(room_id: str, dates: list[str], exclude_id: str | N
             if d in counts:
                 counts[d] += b.get("units", 1)
     return counts
+
+
+async def room_calendar(room: dict, dates: list[str], exclude_id: str | None = None) -> dict[str, dict]:
+    counts = await room_booked_counts(room["id"], dates, exclude_id)
+    inv = {}
+    if dates:
+        async for doc in db.room_inventory.find({"room_id": room["id"], "date": {"$gte": min(dates), "$lte": max(dates)}}, {"_id": 0}):
+            inv[doc["date"]] = doc
+    legacy_blocked = set(room.get("blocked_dates", []))
+    out = {}
+    for d in dates:
+        doc = inv.get(d, {})
+        total = doc["inventory"] if doc.get("inventory") is not None else room.get("units", 1)
+        booked = counts.get(d, 0)
+        out[d] = {"total": total, "booked": booked, "left": max(total - booked, 0),
+                  "blocked": bool(doc.get("blocked")) if "blocked" in doc else d in legacy_blocked, "rate": doc.get("rate")}
+    return out
+
+
+def unavailable_nights(cal: dict[str, dict]) -> list[str]:
+    return [d for d, c in cal.items() if c["blocked"] or c["left"] <= 0]

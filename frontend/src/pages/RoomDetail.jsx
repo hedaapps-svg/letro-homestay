@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, Users, BedDouble } from "lucide-react";
-import { api, imgUrl, inr, fmtDate, nightsBetween, errMsg } from "@/lib/api";
+import { api, inr, fmtDate, nightsBetween, errMsg } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { Seo } from "@/components/site/Seo";
 import { Gallery } from "@/components/site/Cards";
@@ -111,11 +111,6 @@ export default function RoomDetail() {
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {room.amenities.map((a) => <li key={a} className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-primary" />{a}</li>)}
               </ul>
-            </div>
-          )}
-          {room.images?.length > 3 && (
-            <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {room.images.slice(3).map((p) => <img key={p} src={imgUrl(p)} alt={room.name} loading="lazy" className="aspect-square rounded-lg object-cover" />)}
             </div>
           )}
         </div>

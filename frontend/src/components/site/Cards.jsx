@@ -42,29 +42,4 @@ export const SectionHead = ({ title, sub, action }) => (
   </div>
 );
 
-export const Gallery = ({ images = [], alt }) => {
-  const list = images.length ? images : [""];
-  if (list.length < 3) {
-    return (
-      <div className={`grid gap-2 ${list.length === 2 ? "sm:grid-cols-2" : ""}`} data-testid="gallery">
-        {list.map((p, i) => (
-          <div key={p + i} className={`overflow-hidden rounded-lg bg-secondary ${list.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"}`}>
-            {p && <img src={imgUrl(p)} alt={`${alt} photo ${i + 1}`} className="h-full w-full object-cover" />}
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-2 sm:grid-cols-3" data-testid="gallery">
-      <div className="aspect-[4/3] overflow-hidden rounded-lg bg-secondary sm:col-span-2 sm:row-span-2">
-        {list[0] && <img src={imgUrl(list[0])} alt={alt} className="h-full w-full object-cover" />}
-      </div>
-      {list.slice(1, 3).map((p, i) => (
-        <div key={p + i} className="hidden aspect-[4/3] overflow-hidden rounded-lg bg-secondary sm:block">
-          <img src={imgUrl(p)} alt={`${alt} photo ${i + 2}`} loading="lazy" className="h-full w-full object-cover" />
-        </div>
-      ))}
-    </div>
-  );
-};
+export { Gallery } from "@/components/site/Gallery";

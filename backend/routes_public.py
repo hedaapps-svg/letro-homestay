@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, EmailStr
 
 from core import (
     db, new_id, now_iso, parse_date, nights_between, hash_password, verify_password, create_token,
-    public_user, get_current_user, user_from_token, get_settings, get_object, room_booked_counts, night_price, quote_room,
+    public_user, get_current_user, user_from_token, get_settings, get_object, night_price, quote_room, room_calendar,
 )
 
 router = APIRouter(prefix="/api")
@@ -149,23 +149,22 @@ async def room_availability(room_id: str, start: str, days: int = Query(62, ge=1
         raise HTTPException(status_code=404, detail="Room not found")
     s = parse_date(start)
     dates = nights_between(s, s + timedelta(days=days))
-    counts = await room_booked_counts(room_id, dates)
-    blocked = set(room.get("blocked_dates", []))
+    cal = await room_calendar(room, dates)
     settings = await get_settings()
-    units = room.get("units", 1)
     today = date.today().isoformat()
     out = {}
     for d in dates:
+        c = cal[d]
         if d < today:
             out[d] = "past"
-        elif d in blocked:
+        elif c["blocked"] or (c["total"] == 0 and c["booked"] == 0):
             out[d] = "blocked"
-        elif counts.get(d, 0) >= units:
+        elif c["left"] <= 0:
             out[d] = "booked"
         else:
             out[d] = "available"
-    return {"room_id": room_id, "units": units, "dates": out, "left": {d: max(units - counts.get(d, 0), 0) for d in dates},
-            "prices": {d: night_price(room, d, settings)[0] for d in dates}}
+    return {"room_id": room_id, "units": room.get("units", 1), "dates": out, "left": {d: cal[d]["left"] for d in dates},
+            "prices": {d: night_price(room, d, settings, cal[d]["rate"])[0] for d in dates}}
 
 
 @router.get("/rooms/{room_id}/quote")
@@ -176,7 +175,8 @@ async def room_quote(room_id: str, check_in: str, check_out: str):
     ci, co = parse_date(check_in), parse_date(check_out)
     if co <= ci or (co - ci).days > 60:
         raise HTTPException(status_code=400, detail="Choose a valid date range")
-    return quote_room(room, nights_between(ci, co), await get_settings())
+    nights = nights_between(ci, co)
+    return quote_room(room, nights, await get_settings(), await room_calendar(room, nights))
 
 
 @router.get("/tours")

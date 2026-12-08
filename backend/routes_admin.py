@@ -1,10 +1,10 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from pydantic import BaseModel, Field, ValidationError
 
-from core import db, new_id, now_iso, parse_date, require_admin, save_upload, get_settings, DEFAULT_SETTINGS
+from core import db, new_id, now_iso, parse_date, require_admin, save_upload, get_settings, DEFAULT_SETTINGS, room_calendar, night_price
 from notify import alert_payment_submitted, twilio_configured
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -129,13 +129,68 @@ class BlockIn(BaseModel):
 
 @router.post("/rooms/{room_id}/block")
 async def block_dates(room_id: str, body: BlockIn):
-    dates = [parse_date(d).isoformat() for d in body.dates]
-    op = {"$addToSet": {"blocked_dates": {"$each": dates}}} if body.blocked else {"$pull": {"blocked_dates": {"$in": dates}}}
-    res = await db.rooms.update_one({"id": room_id}, op)
-    if not res.matched_count:
+    if not await db.rooms.find_one({"id": room_id}):
         raise HTTPException(status_code=404, detail="Room not found")
-    room = await db.rooms.find_one({"id": room_id}, {"_id": 0, "blocked_dates": 1})
-    return {"blocked_dates": sorted(room.get("blocked_dates", []))}
+    for d in [parse_date(x).isoformat() for x in body.dates]:
+        await db.room_inventory.update_one({"room_id": room_id, "date": d}, {"$set": {"blocked": body.blocked, "updated_at": now_iso()}}, upsert=True)
+    await db.rooms.update_one({"id": room_id}, {"$pull": {"blocked_dates": {"$in": body.dates}}})
+    return {"ok": True}
+
+
+@router.get("/inventory")
+async def get_inventory(start: str, days: int = 14):
+    s = parse_date(start)
+    days = max(1, min(days, 62))
+    dates = [(s + timedelta(days=i)).isoformat() for i in range(days)]
+    settings = await get_settings()
+    rooms = []
+    async for r in db.rooms.find({"deleted": {"$ne": True}}, {"_id": 0}).sort("sort_order", 1):
+        cal = await room_calendar(r, dates)
+        for d, c in cal.items():
+            c["price"] = night_price(r, d, settings, c["rate"])[0]
+        rooms.append({"id": r["id"], "name": r["name"], "image": (r.get("images") or [""])[0], "units": r.get("units", 1),
+                      "active": r.get("active", True), "price_per_night": r["price_per_night"], "days": cal})
+    return {"dates": dates, "rooms": rooms}
+
+
+class InventoryIn(BaseModel):
+    room_ids: list[str] = Field(min_length=1)
+    start: str
+    end: str
+    weekdays: list[int] = []
+    inventory: int | None = Field(None, ge=0, le=100)
+    rate: float | None = Field(None, ge=0)
+    reset_rate: bool = False
+    blocked: bool | None = None
+
+
+@router.put("/inventory")
+async def update_inventory(body: InventoryIn):
+    s, e = parse_date(body.start), parse_date(body.end)
+    if e < s or (e - s).days > 366:
+        raise HTTPException(status_code=400, detail="Choose a date range of up to one year")
+    upd = {"updated_at": now_iso()}
+    if body.inventory is not None:
+        upd["inventory"] = body.inventory
+    if body.blocked is not None:
+        upd["blocked"] = body.blocked
+    if body.reset_rate:
+        upd["rate"] = None
+    elif body.rate is not None:
+        upd["rate"] = body.rate
+    if len(upd) == 1:
+        raise HTTPException(status_code=400, detail="Nothing to update")
+    dates = [(s + timedelta(days=i)).isoformat() for i in range((e - s).days + 1)]
+    dates = [d for d in dates if not body.weekdays or date.fromisoformat(d).weekday() in body.weekdays]
+    count = 0
+    for rid in body.room_ids:
+        if not await db.rooms.find_one({"id": rid}):
+            raise HTTPException(status_code=404, detail="Room not found")
+        for d in dates:
+            await db.room_inventory.update_one({"room_id": rid, "date": d}, {"$set": upd}, upsert=True)
+            count += 1
+        await db.rooms.update_one({"id": rid}, {"$pull": {"blocked_dates": {"$in": dates}}})
+    return {"updated": count}
 
 
 @router.get("/bookings")
