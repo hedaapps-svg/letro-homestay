@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 
 export default function AdminInvoices() {
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState(null);
   useEffect(() => {
     const t = setTimeout(() => {
       api.get("/admin/bookings", { params: { status: "all", q: q || undefined } }).then((r) => setRows(r.data.filter((b) => b.status !== "cancelled")));
@@ -25,7 +25,7 @@ export default function AdminInvoices() {
         <table className="w-full min-w-[720px] text-sm" data-testid="invoices-table">
           <thead className="bg-secondary text-left text-xs text-muted-foreground"><tr><th className="px-4 py-2.5">Invoice</th><th className="px-4">Guest</th><th className="px-4">For</th><th className="px-4">Dates</th><th className="px-4 text-right">Booking amount</th><th className="px-4">Status</th><th className="px-4" /></tr></thead>
           <tbody>
-            {rows.map((b) => (
+            {(rows || []).map((b) => (
               <tr key={b.id} className="border-t border-border" data-testid={`invoice-row-${b.booking_no}`}>
                 <td className="px-4 py-3 tabular-nums">{b.invoice_edit?.invoice_no || b.booking_no}{b.invoice_edit && <span className="ml-1.5 rounded bg-secondary px-1.5 text-[10px]">edited</span>}</td>
                 <td className="px-4">{b.invoice_edit?.bill_to_name || b.guest_name}</td>
@@ -38,7 +38,8 @@ export default function AdminInvoices() {
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="p-8 text-center text-muted-foreground">No invoices yet.</p>}
+        {rows && !rows.length && <p className="p-8 text-center text-muted-foreground">No invoices yet.</p>}
+        {!rows && <p className="p-8 text-center text-muted-foreground">Loading...</p>}
       </div>
     </div>
   );

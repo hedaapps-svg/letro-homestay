@@ -111,7 +111,12 @@ export default function AdminInventory() {
     }
   };
 
-  const load = useCallback(() => api.get("/admin/inventory", { params: { start, days: DAYS } }).then((r) => setData(r.data)), [start]);
+  const load = useCallback(() => {
+    const key = start;
+    return api.get("/admin/inventory", { params: { start: key, days: DAYS } }).then((r) => {
+      if (r.data.dates[0] === key) setData(r.data);
+    });
+  }, [start]);
   useEffect(() => {
     load();
   }, [load]);

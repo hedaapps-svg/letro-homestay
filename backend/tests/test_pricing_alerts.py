@@ -106,7 +106,7 @@ class TestQuoteAndBooking:
 
     def test_booking_amount_and_lines(self, guest_a):
         mon = STATE["mon"]
-        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": STATE["room"]["id"], "check_in": mon.isoformat(),
+        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": STATE["room"]["id"], "check_in": mon.isoformat(),
                                                           "check_out": (mon + timedelta(7)).isoformat(), "guests": 2})
         assert r.status_code == 200, r.text
         b = r.json()

@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 4: tested booking terms/house rules, required terms checkbox, admin invoices list + editor + reset + PDF download, Block dates dialog and Quick block mode. Backend: 70/70 pytest pass (old suites now send accept_terms:true, plus new tests/test_terms_invoice.py with 15 checks). Frontend: every requested flow works end to end (admin and guest). Found no critical bugs, only a few minor UX/robustness issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/bookings?q=", "issue": "Search does not look at invoice_edit.invoice_no or invoice_edit.bill_to_name. On /admin/invoices the list shows the edited invoice no (e.g. TEST-UI-001), but searching for that number returns 0 rows."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminInventory load()", "issue": "Stale-response race: if the start date is changed while the first /admin/inventory request is still loading, the older response can overwrite the newer one. Then data.dates does not include selected and the page stays blank until the date changes again. Reproduced once by filling inv-start-input right after page load. Fix: ignore stale responses (request id / AbortController).", "selector": "[data-testid='inv-start-input']", "priority": "LOW"},
+      {"component": "BulkDialog (Block dates mode)", "issue": "Defaults are risky: all rooms ticked, today to +30 days, and 'Block (close)' already selected. One click on Apply closes every room for a month. Consider no preselected rooms or a confirm step.", "selector": "[data-testid='inv-block-dates-btn']", "priority": "MEDIUM"},
+      {"component": "AdminInvoices", "issue": "No loading state. 'No invoices yet.' shows briefly before the first fetch returns (debounced by 250ms).", "selector": "[data-testid='invoices-table']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "InvoiceEditor / Inventory / Bulk dialog", "issues": ["Date fields use the browser's native date picker (type=date), not the shadcn Calendar. This is consistent with the rest of the admin, so cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_terms_invoice.py", "/app/backend/tests/test_letro_api.py", "/app/backend/tests/test_inventory.py", "/app/backend/tests/test_pricing_alerts.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional: include invoice_edit.invoice_no and invoice_edit.bill_to_name in the /api/admin/bookings q search",
+    "Optional: add a stale-response guard to AdminInventory load()",
+    "Optional: safer defaults or a confirm step in the Block dates dialog",
+    "Optional: add a loading state to AdminInvoices; wrap InvoiceEditor reset() in try/catch"
+  ],
+  "critical_code_review_comments": [
+    "InvoiceEditor.reset() has no try/catch, so an API error would be an unhandled promise with no toast",
+    "The invoice endpoint returns the raw 'edit' object to guests. Harmless now, but avoid adding admin-only fields to invoice_edit",
+    "GET /api/settings returns the full settings doc publicly (inherited from before; check that alert emails/WhatsApp numbers are not exposed)"
+  ],
+  "updated_files": ["/app/backend/tests/test_letro_api.py", "/app/backend/tests/test_inventory.py", "/app/backend/tests/test_pricing_alerts.py", "/app/backend/tests/test_terms_invoice.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested flows (3 minor UX issues)"},
+  "seed_data_creation": "None left behind. Cleaned up: TEST_UI guest and its booking, room_inventory docs for Riverside Pine Room 2027-02-10..12 and 2027-02-15, settings doc restored to {key:'site', upi_id:'[yourname@upi]'}. Booking LF2612066997 not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/ -n 0. All booking POSTs must include accept_terms:true. test_terms_invoice.py restores booking_terms/house_rules in the settings doc. UI: RoomDetail accepts ?ci=&co= query params to preselect dates. Guest token goes in localStorage 'letro_token'. Admin login form inputs are the 1st/2nd input in [data-testid=login-form]. The admin bookings list defaults to the 'To verify' filter, so click bookings-filter-all. Verified: Download PDF gives Invoice-<invoice_no>.pdf for admin and guest; guests see the edited invoice but no edit button; guests are redirected away from /admin/invoices."
+}

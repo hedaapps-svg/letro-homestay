@@ -60,7 +60,7 @@ class TestRoomsBooking:
     def test_book_room_pending(self, guest_a):
         room = STATE["room"]
         ci, co = TODAY + timedelta(days=10), TODAY + timedelta(days=12)
-        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": ci.isoformat(),
+        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": ci.isoformat(),
                                                             "check_out": co.isoformat(), "guests": 2})
         assert r.status_code == 200, r.text
         b = r.json()
@@ -72,12 +72,12 @@ class TestRoomsBooking:
 
     def test_overlap_409(self, guest_b):
         room = STATE["room"]
-        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"],
+        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"],
                                                             "check_in": (TODAY + timedelta(days=11)).isoformat(),
                                                             "check_out": (TODAY + timedelta(days=13)).isoformat(), "guests": 1})
         assert r.status_code == 409
         # adjacent (check-in on previous check-out) allowed
-        r2 = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"],
+        r2 = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"],
                                                              "check_in": (TODAY + timedelta(days=12)).isoformat(),
                                                              "check_out": (TODAY + timedelta(days=13)).isoformat(), "guests": 1})
         assert r2.status_code == 200, r2.text
@@ -86,10 +86,10 @@ class TestRoomsBooking:
 
     def test_capacity_and_invalid_dates(self, guest_b):
         room = STATE["room"]
-        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": (TODAY + timedelta(days=30)).isoformat(),
+        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": (TODAY + timedelta(days=30)).isoformat(),
                                                             "check_out": (TODAY + timedelta(days=31)).isoformat(), "guests": 5})
         assert r.status_code == 400
-        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": (TODAY - timedelta(days=1)).isoformat(),
+        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": (TODAY - timedelta(days=1)).isoformat(),
                                                             "check_out": (TODAY + timedelta(days=1)).isoformat(), "guests": 1})
         assert r.status_code == 400
 
@@ -100,7 +100,7 @@ class TestRoomsBooking:
         assert r.status_code == 200 and r.json()["ok"] is True
         av = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": d, "days": 1}).json()
         assert av["dates"][d] == "blocked"
-        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": d,
+        r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": d,
                                                             "check_out": (TODAY + timedelta(days=21)).isoformat(), "guests": 1})
         assert r.status_code == 409
         r = admin.post(f"{BASE_URL}/api/admin/rooms/{room['id']}/block", json={"dates": [d], "blocked": False})
@@ -168,15 +168,15 @@ class TestTours:
         t = requests.get(f"{BASE_URL}/api/tours/{tours[0]['slug']}").json()
         d = list(t["date_seats"].keys())[-1]
         before = t["date_seats"][d]
-        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "tour_id": t["id"], "tour_date": d, "guests": 2})
+        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "accept_terms": True, "tour_id": t["id"], "tour_date": d, "guests": 2})
         assert r.status_code == 200, r.text
         CREATED["bookings"].append(r.json()["id"])
         assert r.json()["status"] == "pending_payment" and r.json()["amount"] == t["price_per_person"] * 2
         after = requests.get(f"{BASE_URL}/api/tours/{t['slug']}").json()["date_seats"][d]
         assert after == before - 2
-        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "tour_id": t["id"], "tour_date": d, "guests": after + 1})
+        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "accept_terms": True, "tour_id": t["id"], "tour_date": d, "guests": after + 1})
         assert r.status_code == 409
-        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "tour_id": t["id"], "tour_date": "2099-01-01", "guests": 1})
+        r = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "tour", "accept_terms": True, "tour_id": t["id"], "tour_date": "2099-01-01", "guests": 1})
         assert r.status_code == 400
 
 

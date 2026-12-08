@@ -42,9 +42,13 @@ export const InvoiceEditor = ({ inv, onClose, onSaved }) => {
   };
 
   const reset = async () => {
-    await api.delete(`/admin/bookings/${inv.booking.id}/invoice`);
-    toast.success("Invoice reset to original");
-    onSaved();
+    try {
+      await api.delete(`/admin/bookings/${inv.booking.id}/invoice`);
+      toast.success("Invoice reset to original");
+      onSaved();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
   };
 
   return (

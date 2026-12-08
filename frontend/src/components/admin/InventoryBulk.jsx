@@ -15,9 +15,9 @@ const Chip = ({ on, onClick, children, testId }) => (
 
 export const BulkDialog = ({ rooms, onClose, onDone, mode = "all" }) => {
   const blockOnly = mode === "block";
-  const [ids, setIds] = useState(rooms.map((r) => r.id));
+  const [ids, setIds] = useState(blockOnly ? [] : rooms.map((r) => r.id));
   const [start, setStart] = useState(todayISO());
-  const [end, setEnd] = useState(addDays(todayISO(), 30));
+  const [end, setEnd] = useState(blockOnly ? todayISO() : addDays(todayISO(), 30));
   const [weekdays, setWeekdays] = useState([]);
   const [inventory, setInventory] = useState("");
   const [rate, setRate] = useState("");
@@ -28,6 +28,7 @@ export const BulkDialog = ({ rooms, onClose, onDone, mode = "all" }) => {
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const submit = async () => {
+    if (blockOnly && status === "close" && !window.confirm(`Close ${ids.length} room(s) from ${start} to ${end}? Guests won't be able to book them.`)) return;
     setBusy(true);
     try {
       const body = { room_ids: ids, start, end, weekdays, reset_rate: resetRate };

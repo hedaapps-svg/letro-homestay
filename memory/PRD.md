@@ -42,6 +42,12 @@ User choices: admin username/password (khandunamgye); guests self-register with 
 - Room/tour gallery rewritten: all photos on mobile (swipe strip) and desktop (layout per photo count), "Show all N photos" lightbox with arrows/Esc
 - Tested: iteration_3 (57/57 backend serial; frontend pass; crash on next-14-days fixed)
 
+## Implemented (2026-12-08, iteration 4)
+- Booking terms & house rules: editable in Admin Settings → Terms & rules; shown in "Before you book" dialog and /terms page; guests must tick agreement (backend enforces accept_terms, stores terms_accepted_at)
+- Admin Invoices page: list/search, open inside admin, edit (invoice no/date, bill-to incl. address/GSTIN, extra lines, discount, GST %, paid override, note), reset, real PDF download (html2pdf.js) + print; guests also get Download PDF
+- MakeMyTrip-style blocking: "Block dates" dialog (rooms, range, weekdays, block/unblock with confirm) and Quick block mode on calendar grid
+- Tested: iteration_4 (70/70 backend, all frontend flows pass; minor UX items fixed after)
+
 ## Backlog
 - P1: Email/WhatsApp notification to host on new payment proof and to guest on confirmation
 - P1: Seasonal/weekend pricing for rooms

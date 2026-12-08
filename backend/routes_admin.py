@@ -200,7 +200,8 @@ async def admin_bookings(status: str | None = None, q: str | None = None):
         query["status"] = status
     if q:
         rx = {"$regex": re.escape(q), "$options": "i"}
-        query["$or"] = [{"guest_name": rx}, {"booking_no": rx}, {"guest_phone": rx}, {"item_name": rx}, {"payment.reference": rx}]
+        query["$or"] = [{"guest_name": rx}, {"booking_no": rx}, {"guest_phone": rx}, {"item_name": rx}, {"payment.reference": rx},
+                        {"invoice_edit.invoice_no": rx}, {"invoice_edit.bill_to_name": rx}]
     return await db.bookings.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
 
 

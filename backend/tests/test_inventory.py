@@ -55,7 +55,7 @@ class TestInventoryAPI:
         assert r.status_code == 200 and r.json()["updated"] == 1
         a = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": ds(0), "days": 5}).json()
         assert a["dates"][ds(1)] == "blocked" and a["dates"][ds(0)] == "available"
-        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": ds(0), "check_out": ds(2), "guests": 1})
+        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": ds(0), "check_out": ds(2), "guests": 1})
         assert b.status_code == 409
         inv(admin, room_ids=[room["id"]], start=ds(1), end=ds(1), blocked=False)
         a = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": ds(0), "days": 5}).json()
@@ -65,12 +65,12 @@ class TestInventoryAPI:
         assert inv(admin, room_ids=[room["id"]], start=ds(3), end=ds(3), inventory=0).status_code == 200
         a = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": ds(3), "days": 1}).json()
         assert a["dates"][ds(3)] == "blocked"
-        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": ds(3), "check_out": ds(4), "guests": 1})
+        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": ds(3), "check_out": ds(4), "guests": 1})
         assert b.status_code == 409
 
     def test_inventory_above_units_allows_more(self, admin, room, guest_a, guest_b):
         assert inv(admin, room_ids=[room["id"]], start=ds(5), end=ds(5), inventory=2).status_code == 200
-        body = {"type": "room", "room_id": room["id"], "check_in": ds(5), "check_out": ds(6), "guests": 1}
+        body = {"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": ds(5), "check_out": ds(6), "guests": 1}
         b1 = guest_a.post(f"{BASE_URL}/api/bookings", json=body)
         assert b1.status_code == 200, b1.text
         CREATED["bookings"].append(b1.json()["id"])
@@ -89,7 +89,7 @@ class TestInventoryAPI:
         assert a["prices"][ds(7)] == 3333 and a["prices"][ds(8)] == 2000
         q = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/quote", params={"check_in": ds(7), "check_out": ds(9)}).json()
         assert q["total"] == 5333
-        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": ds(7), "check_out": ds(9), "guests": 1})
+        b = guest_a.post(f"{BASE_URL}/api/bookings", json={"type": "room", "accept_terms": True, "room_id": room["id"], "check_in": ds(7), "check_out": ds(9), "guests": 1})
         assert b.status_code == 200, b.text
         bid = b.json()["id"]
         CREATED["bookings"].append(bid)
