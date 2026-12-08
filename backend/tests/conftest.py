@@ -73,6 +73,8 @@ def cleanup():
     for coll, ids in CREATED.items():
         if ids:
             mdb[coll].delete_many({"id": {"$in": ids}})
+    if CREATED["rooms"]:
+        mdb.room_inventory.delete_many({"room_id": {"$in": CREATED["rooms"]}})
     uids = CREATED["users"]
     if uids:
         mdb.files.delete_many({"owner_id": {"$in": uids}})

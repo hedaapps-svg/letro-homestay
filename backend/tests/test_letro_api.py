@@ -97,14 +97,16 @@ class TestRoomsBooking:
         room = STATE["room"]
         d = (TODAY + timedelta(days=20)).isoformat()
         r = admin.post(f"{BASE_URL}/api/admin/rooms/{room['id']}/block", json={"dates": [d], "blocked": True})
-        assert r.status_code == 200 and d in r.json()["blocked_dates"]
+        assert r.status_code == 200 and r.json()["ok"] is True
         av = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": d, "days": 1}).json()
         assert av["dates"][d] == "blocked"
         r = guest_b.post(f"{BASE_URL}/api/bookings", json={"type": "room", "room_id": room["id"], "check_in": d,
                                                             "check_out": (TODAY + timedelta(days=21)).isoformat(), "guests": 1})
         assert r.status_code == 409
         r = admin.post(f"{BASE_URL}/api/admin/rooms/{room['id']}/block", json={"dates": [d], "blocked": False})
-        assert d not in r.json()["blocked_dates"]
+        assert r.status_code == 200
+        av = requests.get(f"{BASE_URL}/api/rooms/{room['id']}/availability", params={"start": d, "days": 1}).json()
+        assert av["dates"][d] == "available"
 
 
 # ---------- Payment + private screenshot + admin approve/reject ----------

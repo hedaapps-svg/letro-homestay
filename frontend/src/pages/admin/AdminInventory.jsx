@@ -116,6 +116,7 @@ export default function AdminInventory() {
   };
   const shift = (n) => {
     const s = addDays(start, n);
+    setData(null);
     setStart(s);
     setSelected(s);
   };
@@ -130,10 +131,10 @@ export default function AdminInventory() {
         </div>} />
       <div className="mb-4 flex items-center gap-2">
         <Button variant="outline" size="icon" aria-label="Previous days" onClick={() => shift(-DAYS)} disabled={start <= todayISO()} data-testid="inv-prev-btn"><ChevronLeft className="h-4 w-4" /></Button>
-        <Input type="date" value={start} min={todayISO()} onChange={(e) => { if (e.target.value) { setStart(e.target.value); setSelected(e.target.value); } }} className="w-44" data-testid="inv-start-input" />
+        <Input type="date" value={start} min={todayISO()} onChange={(e) => { if (e.target.value) { setData(null); setStart(e.target.value); setSelected(e.target.value); } }} className="w-44" data-testid="inv-start-input" />
         <Button variant="outline" size="icon" aria-label="Next days" onClick={() => shift(DAYS)} data-testid="inv-next-btn"><ChevronRight className="h-4 w-4" /></Button>
       </div>
-      {data && (view === "day" ? (
+      {data && data.dates.includes(selected) && (view === "day" ? (
         <>
           <DateStrip dates={data.dates} rooms={data.rooms} selected={selected} onSelect={setSelected} />
           {!data.rooms.some((r) => r.active && sellable(r.days[selected])) && <p className="my-4 rounded-md bg-[#fde3d3] px-4 py-3 text-sm font-medium text-[#6b2b0c]" data-testid="inv-not-sellable-banner">Property not sellable on this date. Open a room or add inventory.</p>}

@@ -44,6 +44,15 @@ def upcoming_saturdays(n: int) -> list[str]:
     return [(d + timedelta(weeks=i)).isoformat() for i in range(n)]
 
 
+async def migrate_blocked_dates():
+    async for r in db.rooms.find({"blocked_dates.0": {"$exists": True}}, {"_id": 0, "id": 1, "blocked_dates": 1}):
+        for d in r["blocked_dates"]:
+            doc = await db.room_inventory.find_one({"room_id": r["id"], "date": d}, {"_id": 0})
+            if not doc or "blocked" not in doc:
+                await db.room_inventory.update_one({"room_id": r["id"], "date": d}, {"$set": {"blocked": True}}, upsert=True)
+        await db.rooms.update_one({"id": r["id"]}, {"$set": {"blocked_dates": []}})
+
+
 async def seed_catalog():
     if not await db.rooms.count_documents({}):
         for i, (name, desc, price, cap, units, bed, amen, imgs) in enumerate(ROOMS):

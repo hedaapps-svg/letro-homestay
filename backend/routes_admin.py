@@ -133,7 +133,6 @@ async def block_dates(room_id: str, body: BlockIn):
         raise HTTPException(status_code=404, detail="Room not found")
     for d in [parse_date(x).isoformat() for x in body.dates]:
         await db.room_inventory.update_one({"room_id": room_id, "date": d}, {"$set": {"blocked": body.blocked, "updated_at": now_iso()}}, upsert=True)
-    await db.rooms.update_one({"id": room_id}, {"$pull": {"blocked_dates": {"$in": body.dates}}})
     return {"ok": True}
 
 
@@ -180,16 +179,17 @@ async def update_inventory(body: InventoryIn):
         upd["rate"] = body.rate
     if len(upd) == 1:
         raise HTTPException(status_code=400, detail="Nothing to update")
+    if any(not 0 <= w <= 6 for w in body.weekdays):
+        raise HTTPException(status_code=400, detail="Weekdays must be 0 (Mon) to 6 (Sun)")
+    if await db.rooms.count_documents({"id": {"$in": body.room_ids}}) != len(set(body.room_ids)):
+        raise HTTPException(status_code=404, detail="Room not found")
     dates = [(s + timedelta(days=i)).isoformat() for i in range((e - s).days + 1)]
     dates = [d for d in dates if not body.weekdays or date.fromisoformat(d).weekday() in body.weekdays]
     count = 0
     for rid in body.room_ids:
-        if not await db.rooms.find_one({"id": rid}):
-            raise HTTPException(status_code=404, detail="Room not found")
         for d in dates:
             await db.room_inventory.update_one({"room_id": rid, "date": d}, {"$set": upd}, upsert=True)
             count += 1
-        await db.rooms.update_one({"id": rid}, {"$pull": {"blocked_dates": {"$in": dates}}})
     return {"updated": count}
 
 

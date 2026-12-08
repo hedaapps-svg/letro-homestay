@@ -11,7 +11,7 @@ from core import db, client, init_storage
 from routes_public import router as public_router
 from routes_guest import router as guest_router
 from routes_admin import router as admin_router
-from seed import seed_admin, seed_catalog
+from seed import seed_admin, seed_catalog, migrate_blocked_dates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -65,6 +65,7 @@ async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     await seed_admin()
     await seed_catalog()
+    await migrate_blocked_dates()
     try:
         init_storage()
         logger.info("Storage initialized")

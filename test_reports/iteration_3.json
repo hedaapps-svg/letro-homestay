@@ -1,0 +1,46 @@
+{
+  "summary": "Iteration 3: tested the gallery bug the user reported and the new MakeMyTrip-style Rates & inventory feature. GALLERY: I made a TEST_ room through the admin UI at 390px and uploaded 4 real JPGs at once. The form showed 4 thumbnails, the room saved with 4 images, and the public room page's mobile swipe strip showed all 4 tiles (all loaded, naturalWidth 800). 'Show all 4 photos' opened the lightbox; prev/next, the counter (wraps 2->4) and close all worked, and tapping tile 3 opened the lightbox at 3/4. At 1920px the grid showed 1 large tile plus 3 small ones. I then edited the room and added 2 more photos (6 in total): the grid showed 5 tiles and the button read 'Show all 6'. The tour detail page uses the same Gallery component and it works. Upload and gallery work end to end in preview, so I could not reproduce the user's bug here. INVENTORY: one CRITICAL crash, which I fixed with a one-line guard. Pressing the 'Next 14 days' arrow (inv-next-btn) or changing the date picker (inv-start-input) crashed the whole admin page with 'Cannot read properties of undefined (reading blocked)'. After the guard, everything else passed: the date strip shows Sellable/Non Sel.; the Open/Blocked switch, the stepper (- is disabled at 0, and 0 makes the public calendar show 'blocked'), the special rate with Save/Reset and its effect on the public price, the calendar grid (left/total, '*', tapping a cell goes to day view on that date), the 'Property not sellable' banner, and the bulk dialog (close all/reopen, weekday filter Sat/Sun with rate + inventory, reset to standard price, 'Nothing to update' toast). The old Rooms & dates > Dates dialog still blocks and unblocks dates, and the inventory API sees the change. BACKEND: added tests/test_inventory.py with 11 tests, and updated 1 old test that was out of date. Run serially (-n 0), 56/57 pass. The one failure is a real edge-case bug with older room data (see backend_issues).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/inventory (also POST /api/admin/rooms/{id}/block)", "issue": "Old-style blocked dates get re-opened without warning. If a room still has dates in rooms.blocked_dates (the old storage), editing only the inventory or rate for those dates pulls them out of blocked_dates ($pull), but the room_inventory $set has no 'blocked' key. room_calendar then reads the date as not blocked. Reproduced in test_legacy_blocked_dates_kept_when_editing_inventory. Fix: in update_inventory, when body.blocked is None, carry each date's legacy blocked value into room_inventory (or only $pull when blocked is set). Better still, migrate all rooms.blocked_dates into room_inventory once at startup. The seed rooms in preview have empty blocked_dates, but production data may not."},
+      {"endpoint": "PUT /api/admin/inventory", "issue": "'weekdays' is not validated to 0-6. A bad room_id returns 404 only after the rooms before it in room_ids were already written (partial update). Check all room_ids before writing anything."},
+      {"endpoint": "DELETE /api/admin/catalog/rooms/{id}", "issue": "Deleting a room leaves its room_inventory docs behind. The old test_block_dates had also left 2 orphan docs; I removed them."},
+      {"endpoint": "tests (pre-existing)", "issue": "test_letro_api.py and test_pricing_alerts.py only pass serially (pytest -n 0). With the configured -n 2 --dist loadscope, about 19 fail because their classes share module-level STATE across workers. Run with -n 0 or restructure the tests."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminInventory shift()/date picker", "issue": "CRASH (fixed by testing agent): setSelected(newStart) ran while 'data' still held the previous 14 days, so room.days[selected] was undefined. Added the guard `data && data.dates.includes(selected) &&` before rendering. You may prefer setData(null) before loading, or a loading state.", "selector": "[data-testid=inv-next-btn], [data-testid=inv-start-input]", "priority": "CRITICAL (fixed)"},
+      {"component": "Gallery lightbox", "issue": "Esc does not close the lightbox, and page scroll is not locked while it is open.", "selector": "[data-testid=gallery-lightbox]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Room/Tour detail desktop gallery", "issues": ["With 3 or 4 photos, grid-cols-4 grid-rows-2 leaves empty cells: with 4 photos the bottom-right cell is blank and the 'Show all' button floats over empty space; with 3 photos two cells are blank. Use a layout per photo count (for example 3 = big + 2 stacked, 4 = big + 3 with the last tile spanning 2 columns)."]},
+      {"screen": "Gallery data-testids", "issues": ["gallery-photo-<i> appears twice in the DOM (once in the mobile strip, once in the desktop grid). Scope them as gallery-mobile-photo-<i> / gallery-grid-photo-<i>."]},
+      {"screen": "Admin inventory + bulk dialog", "issues": ["Uses the browser's native <input type=date> instead of the shadcn Calendar/Popover (inv-start-input, bulk-start-input, bulk-end-input)."]},
+      {"screen": "Admin room form photos", "issues": ["The 'Make cover' arrow button has no data-testid or visible label; hard to discover on mobile."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_inventory.py", "/app/backend/tests/test_letro_api.py", "/app/backend/tests/conftest.py", "/app/test_reports/pytest/pytest_results_iter3.xml"],
+  "action_items": [
+    "Review and keep (or replace with a loading state) the crash guard in AdminInventory.jsx (Next 14 days / date picker crash).",
+    "Fix update_inventory/block_dates so dates in the old rooms.blocked_dates are not re-opened by inventory- or rate-only edits; a one-time migration to room_inventory is the cleanest fix.",
+    "Clean up room_inventory when a room is deleted; check all room_ids before writing anything; validate weekdays 0-6.",
+    "Fix the desktop gallery layout for 3-4 photos (empty grid cells).",
+    "Add Esc-to-close and a body scroll lock to the gallery lightbox.",
+    "Gallery bug: does not reproduce in preview with real uploads at 390px (4 photos, then 6 after an edit, all shown). If the user still sees only the cover, it is most likely an old cached bundle or an older deployed build. Ask them to re-check after deploy, and confirm in the DB that their room's images array really has more than one path."
+  ],
+  "critical_code_review_comments": [
+    "routes_admin.update_inventory: a per-date update_one loop of up to 366 x rooms round-trips. Use bulk_write.",
+    "routes_public.room_availability treats total==0 && booked==0 as 'blocked' but total==0 && booked>0 as 'booked'. That is fine, but the guest calendar does not tell a closed date apart from inventory 0 (intended?).",
+    "Gallery.jsx: tiles render both the mobile and desktop trees (hidden via CSS), so each image is requested in both; acceptable because lazy-loading is set and the browser caches it."
+  ],
+  "updated_files": ["/app/frontend/src/pages/admin/AdminInventory.jsx (1-line crash guard)", "/app/backend/tests/test_inventory.py (new)", "/app/backend/tests/test_letro_api.py (test_block_dates updated to new {ok:true} response)", "/app/backend/tests/conftest.py (cleanup room_inventory for created rooms)"],
+  "success_rate": {"backend": "98% (56/57 serial; 1 real legacy-data bug)", "frontend": "95% (1 critical crash found and fixed; rest pass)"},
+  "seed_data_creation": "None left behind. Created and deleted: TEST_Gallery Mobile Room (6 uploaded files + 15 room_inventory docs), 3 room_inventory docs for the seed rooms on 2027-02-09 (bulk close/reopen, deleted), and pytest TEST rooms/users/bookings (cleaned by conftest). Final state: room_inventory count 0, no TEST_ rooms or users, the only booking left is LF2612066997, settings doc is {key:'site', upi_id:'[yourname@upi]'}.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend tests with: cd /app/backend && python -m pytest tests/ -n 0. The old suites break under xdist. test_inventory.py makes its own TEST_ room and needs no seed rooms. Inventory UI testids: inv-date-*, inv-toggle/status/minus/plus/count/booked/rate/rate-save/rate-reset-<roomId>, grid-<roomId>-<date>, bulk-room-<id>, bulk-start/end-input, bulk-weekday-mon..sun, bulk-status-same/open/close, bulk-inventory-input, bulk-rate-input, bulk-reset-rate, bulk-apply-btn. Room form upload input: field-images-upload-input; save: save-rooms-btn.",
+  "rca of the issue": "Gallery (user report): could not reproduce. ImagesField uploads every selected file one after another and appends the paths; the backend stores all of them; Gallery shows every image in the mobile strip and up to 5 in the desktop grid. I verified this with 4 and then 6 real JPG uploads at 390px and 1920px. The user's report most likely came from the old Gallery component or an old build. Inventory crash RCA: AdminInventory.shift() and the date input's onChange set 'selected' to the new start date before load() returns, so the render reads room.days[newDate] from the stale 14-day data, gets undefined, and throws a TypeError that crashes the page. Mitigation: render only when data.dates includes selected (applied)."
+}

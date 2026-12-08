@@ -37,6 +37,11 @@ User choices: admin username/password (khandunamgye); guests self-register with 
 - Every homepage/page section editable (texts + photos) in Admin Settings → Homepage & page content; single photos can be replaced
 - Tested: iteration_2 (46/46 backend, frontend flows pass; pricing-page race fixed after)
 
+## Implemented (2026-12-08, iteration 3)
+- MakeMyTrip-style Rates & Inventory (/admin/inventory): 14-day date strip (Sellable/Non Sel.), per room Open/Blocked switch, inventory stepper, per-date special rate with reset, calendar grid view, bulk update (rooms, date range, weekdays, open/close, inventory, rate). Stored in room_inventory {room_id,date,inventory,rate,blocked}; legacy rooms.blocked_dates migrated at startup. Special rate overrides weekend/festival rules.
+- Room/tour gallery rewritten: all photos on mobile (swipe strip) and desktop (layout per photo count), "Show all N photos" lightbox with arrows/Esc
+- Tested: iteration_3 (57/57 backend serial; frontend pass; crash on next-14-days fixed)
+
 ## Backlog
 - P1: Email/WhatsApp notification to host on new payment proof and to guest on confirmation
 - P1: Seasonal/weekend pricing for rooms

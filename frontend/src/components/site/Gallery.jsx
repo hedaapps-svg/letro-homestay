@@ -1,8 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import { imgUrl } from "@/lib/api";
 
-const Lightbox = ({ list, index, setIndex, alt }) => (
+const Lightbox = ({ list, index, setIndex, alt }) => {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") setIndex(null);
+      if (e.key === "ArrowRight") setIndex((i) => (i + 1) % list.length);
+      if (e.key === "ArrowLeft") setIndex((i) => (i - 1 + list.length) % list.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [list.length, setIndex]);
+  return (
   <div className="fixed inset-0 z-50 flex flex-col bg-black/95" data-testid="gallery-lightbox" role="dialog" aria-label="Photo viewer">
     <div className="flex items-center justify-between p-4 text-white">
       <span className="text-sm tabular-nums" data-testid="gallery-lightbox-counter">{index + 1} / {list.length}</span>
@@ -25,26 +40,34 @@ const Lightbox = ({ list, index, setIndex, alt }) => (
       ))}
     </div>
   </div>
-);
+  );
+};
+
+const GRID = {
+  1: { wrap: "", tiles: ["aspect-[21/9]"] },
+  2: { wrap: "grid-cols-2", tiles: ["aspect-[4/3]", "aspect-[4/3]"] },
+  3: { wrap: "grid-cols-3 grid-rows-2", tiles: ["col-span-2 row-span-2", "", ""] },
+  4: { wrap: "grid-cols-4 grid-rows-2", tiles: ["col-span-2 row-span-2", "col-span-2", "", ""] },
+  5: { wrap: "grid-cols-4 grid-rows-2", tiles: ["col-span-2 row-span-2", "", "", "", ""] },
+};
 
 export const Gallery = ({ images = [], alt }) => {
   const [open, setOpen] = useState(null);
   const list = images.filter(Boolean);
   if (!list.length) return <div className="aspect-[21/9] rounded-lg bg-secondary" data-testid="gallery" />;
-  const tile = (p, i, cls) => (
-    <button key={p + i} type="button" onClick={() => setOpen(i)} data-testid={`gallery-photo-${i}`} className={`overflow-hidden rounded-lg bg-secondary ${cls}`}>
+  const grid = GRID[Math.min(list.length, 5)];
+  const tile = (p, i, cls, prefix) => (
+    <button key={p + i} type="button" onClick={() => setOpen(i)} data-testid={`gallery-${prefix}-photo-${i}`} className={`overflow-hidden rounded-lg bg-secondary ${cls}`}>
       <img src={imgUrl(p)} alt={`${alt} photo ${i + 1}`} loading={i ? "lazy" : "eager"} className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]" />
     </button>
   );
   return (
     <div className="relative" data-testid="gallery">
       <div className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 sm:hidden" data-testid="gallery-mobile-strip">
-        {list.map((p, i) => tile(p, i, "aspect-[4/3] w-[85%] shrink-0 snap-center"))}
+        {list.map((p, i) => tile(p, i, "aspect-[4/3] w-[85%] shrink-0 snap-center", "mobile"))}
       </div>
-      <div className={`hidden gap-2 sm:grid ${list.length === 1 ? "" : list.length === 2 ? "grid-cols-2" : "grid-cols-4 grid-rows-2"}`}>
-        {list.length === 1 && tile(list[0], 0, "aspect-[21/9]")}
-        {list.length === 2 && list.map((p, i) => tile(p, i, "aspect-[4/3]"))}
-        {list.length > 2 && list.slice(0, 5).map((p, i) => tile(p, i, i === 0 ? "col-span-2 row-span-2 aspect-[4/3]" : "aspect-[4/3]"))}
+      <div className={`hidden gap-2 sm:grid ${grid.wrap} ${list.length > 2 ? "aspect-[2/1]" : ""}`} data-testid="gallery-grid">
+        {list.slice(0, 5).map((p, i) => tile(p, i, `${grid.tiles[i]} ${list.length > 2 ? "h-full w-full" : ""}`, "grid"))}
       </div>
       {list.length > 1 && (
         <button type="button" onClick={() => setOpen(0)} data-testid="gallery-show-all-btn"
